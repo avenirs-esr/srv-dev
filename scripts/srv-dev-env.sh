@@ -70,8 +70,10 @@ export ETCD_VERSION_DEFAULT="3.5"
 export POSTGRES_VERSION_DEFAULT="17"
 export REDIS_VERSION_DEFAULT="7.0-alpine"
 export VALKEY_VERSION_DEFAULT="latest"
-export MINIO_VERSION_DEFAULT="RELEASE.2025-04-22T22-12-26Z"
-export MINIO_MC_VERSION_DEFAULT="RELEASE.2025-04-16T18-13-26Z"
+# MinIO ne publie plus d'images (Docker Hub et quay.io) ni d'anciens binaires depuis fin 2025 :
+# on utilise les builds communautaires de Pigsty (pgsty/minio, pgsty/mc), identiques à l'usage.
+export MINIO_VERSION_DEFAULT="RELEASE.2026-08-04T00-00-00Z"
+export MINIO_MC_VERSION_DEFAULT="RELEASE.2026-11-12T00-00-00Z"
 
 # Identity & Security
 export CAS_BASE_IMAGE_DEFAULT="eclipse-temurin:11-jdk-alpine"
