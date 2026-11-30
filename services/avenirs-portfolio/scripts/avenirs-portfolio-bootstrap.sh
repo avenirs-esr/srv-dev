@@ -98,7 +98,7 @@ write_env_file "avenirs.back-office.base-url" "http://$AVENIRS_PORTFOLIO_BACK_OF
 write_env_file "avenirs.interoperability.base-url" "http://$AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_NAME:10020/interoperability" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 write_env_file "avenirs.interoperability.actuator.health" "http://$AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_NAME:10020/actuator/health" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 
-[ "`hostname`" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
+[ "${HOST_HOSTNAME:-$(hostname)}" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
 write_env_file "app.server.url" "http://$swagger_root/avenirs-portfolio-api" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 write_env_file "logging.level.org.springframework.web" "DEBUG" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 write_env_file "logging.level.org.springframework.web.filter.CommonsRequestLoggingFilter" "DEBUG" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
@@ -171,7 +171,7 @@ write_env_file "spring.datasource.url" "jdbc:postgresql://$AVENIRS_POSTGRESQL_PR
 write_env_file "seeder.enabled" "true" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
 write_env_file "seeder.source" "FAKER" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
 
-[ "`hostname`" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
+[ "${HOST_HOSTNAME:-$(hostname)}" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
 write_env_file "app.server.url" "http://$swagger_root/avenirs-portfolio-back-office" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
 write_env_file  "security.authentication.filter" "disabled" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
 set_rotating_env_value "security.hmac.secret" "$AVENIRS_PORTFOLIO_HMAC_SECRET" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
@@ -188,7 +188,7 @@ write_env_file  "spring.datasource.url" "jdbc:postgresql://$AVENIRS_POSTGRESQL_P
 write_env_file  "seeder.enabled" "true" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
 write_env_file  "seeder.source" "CSV" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
 
-[ "`hostname`" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
+[ "${HOST_HOSTNAME:-$(hostname)}" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
 write_env_file  "app.server.url" "http://$swagger_root/avenirs-portfolio-interoperability" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
 write_env_file  "security.authentication.filter" "disabled" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
 set_rotating_env_value "security.hmac.secret" "$AVENIRS_PORTFOLIO_HMAC_SECRET" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
@@ -263,7 +263,7 @@ write_env_file "AVENIRS_PORTFOLIO_SECURITY_SPRING_ENV_FILE" "$AVENIRS_PORTFOLIO_
 # Spring env file generation
 write_env_file "spring.datasource.url" "jdbc:postgresql://$AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME:5432/avenirs_access_control" ">" $AVENIRS_PORTFOLIO_SECURITY_SPRING_ENV_FILE;
 
-[ "`hostname`" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
+[ "${HOST_HOSTNAME:-$(hostname)}" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
 write_env_file "app.server.url" "http://$swagger_root/avenirs-portfolio-security" ">>" $AVENIRS_PORTFOLIO_SECURITY_SPRING_ENV_FILE;
 set_rotating_env_value "security.hmac.secret" "$AVENIRS_PORTFOLIO_HMAC_SECRET" $AVENIRS_PORTFOLIO_SECURITY_SPRING_ENV_FILE;
 

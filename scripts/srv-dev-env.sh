@@ -5,7 +5,6 @@
 #--------------------------------------#
 SRV_DEV_SCRIPT_DIR=$1
 SERVICES_ROOT="$SRV_DEV_SCRIPT_DIR/../services"
-DOCKER_GROUP="docker"
 
 
 
@@ -14,7 +13,6 @@ SRV_DEV_ENV_FILE=$SRV_DEV_SCRIPT_DIR/../.env
 
 # ---- Docker environment variables that can be overridden
 # global
-VOLUMES_ROOT=/var/lib/docker-containers/dev.avenirs-esr.fr
 AVENIRS_NETWORK=avenirs-network
 AVENIRS_CONTAINER_PREFIX=avenirs-
 AVENIRS_APACHE_CONTAINER_NAME="${AVENIRS_CONTAINER_PREFIX}apache"

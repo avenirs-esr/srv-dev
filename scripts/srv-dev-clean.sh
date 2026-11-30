@@ -41,9 +41,8 @@ function clean_service(){
     local script=$SERVICES_ROOT/$service/scripts/$service-clean.sh
     vvverbose "Target script: $script"
     [ -e "$script" ] || err "script not found: $script"
-    [ -x "$script" ] || err "script not executable: $script"
     info "Running: $script"
-    $script
+    bash "$script"
 }
 
 # Clean all services
