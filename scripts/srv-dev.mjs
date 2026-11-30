@@ -9,7 +9,7 @@
 // Usage : node scripts/srv-dev.mjs <commande> [arguments]   (ou via npm run, voir package.json)
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,10 +60,55 @@ function toolsEnv() {
   if (dockerHost.startsWith('unix://')) process.env.SRV_DEV_DOCKER_SOCKET = dockerHost.slice('unix://'.length);
 }
 
+// Fins de ligne : un poste Windows réglé avec core.autocrlf=true extrait les fichiers en
+// CRLF, et bash dans le conteneur lit alors « dossier\r » au lieu de « dossier ».
+// Changer de branche ne réécrit que les fichiers modifiés : un ancien clone garde ses CRLF
+// même avec le .gitattributes. On remet donc en LF, avant chaque commande, tout fichier
+// texte stocké en LF dans git mais extrait en CRLF (dépôt et sous-modules). Git ne voit
+// aucune modification, puisque le contenu redevient celui du dépôt.
+function git(dir, args) {
+  const res = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return res.status === 0 ? res.stdout : null;
+}
+
+function fixLineEndings(dir = ROOT) {
+  let fixed = 0;
+  const eol = git(dir, ['ls-files', '-z', '--eol']);
+  if (eol === null) return 0;
+  for (const entry of eol.split('\0')) {
+    const tab = entry.indexOf('\t');
+    if (tab < 0) continue;
+    const [index, worktree] = entry.slice(0, tab).trim().split(/\s+/);
+    if (index !== 'i/lf' || (worktree !== 'w/crlf' && worktree !== 'w/mixed')) continue;
+    const file = join(dir, entry.slice(tab + 1));
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+    fixed++;
+  }
+  const stage = git(dir, ['ls-files', '-z', '--stage']) || '';
+  for (const entry of stage.split('\0')) {
+    if (!entry.startsWith('160000 ')) continue;
+    const sub = join(dir, entry.slice(entry.indexOf('\t') + 1));
+    if (existsSync(join(sub, '.git'))) fixed += fixLineEndings(sub);
+  }
+  return fixed;
+}
+
+let lineEndingsChecked = false;
+function checkLineEndings() {
+  if (lineEndingsChecked) return;
+  lineEndingsChecked = true;
+  const fixed = fixLineEndings();
+  if (fixed > 0) {
+    console.log(`srv-dev: ${fixed} fichier(s) remis en fins de ligne LF (extraits en CRLF par git).`);
+    console.log('         Pour l\'éviter : git config --global core.autocrlf input');
+  }
+}
+
 let toolsBuilt = false;
 // Lance une commande bash dans le conteneur d'outils.
 function tools(script, { allowFailure = false } = {}) {
   toolsEnv();
+  checkLineEndings();
   if (!toolsBuilt) {
     docker([...TOOLS_COMPOSE, 'build', '--quiet', 'tools']);
     toolsBuilt = true;
