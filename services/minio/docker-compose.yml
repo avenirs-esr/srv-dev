@@ -1,7 +1,8 @@
 services:
 
   avenirs-minio:
-    image: minio/minio:${MINIO_VERSION}
+    # Builds communautaires (Pigsty) : MinIO ne publie plus ses images. Voir scripts/srv-dev-env.sh.
+    image: pgsty/minio:${MINIO_VERSION}
     container_name: ${AVENIRS_MINIO_CONTAINER_NAME}
     restart: always
     # Only started when AVENIRS_PORTFOLIO_STORAGE_BACKEND=minio, which makes the
@@ -31,7 +32,7 @@ services:
   # The API does not create it itself: in production the bucket is provisioned
   # by the hosting provider and the credentials are not allowed to create one.
   avenirs-minio-init:
-    image: minio/mc:${MINIO_MC_VERSION}
+    image: pgsty/mc:${MINIO_MC_VERSION}
     container_name: ${AVENIRS_MINIO_INIT_CONTAINER_NAME}
     restart: "no"
     profiles: ["minio"]
