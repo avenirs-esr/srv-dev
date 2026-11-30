@@ -18,9 +18,8 @@ fi
 
 # Seed the volume with initial files
 info "Copying seed files into $VOLUME_NAME:$TARGET_DIR..."
-# Files are streamed with tar instead of a bind mount of SEED_DIR: the script may run
-# in the tools container, where SEED_DIR is not a path of the Docker host.
-tar -C "$SEED_DIR" -cf - . | docker run --rm -i \
+docker run --rm \
   -v $VOLUME_NAME:$TARGET_DIR \
-  busybox sh -c "mkdir -p $TARGET_DIR && tar -xf - -C $TARGET_DIR"
+  -v $SEED_DIR:/seed \
+  busybox sh -c "mkdir -p $TARGET_DIR && cp /seed/* $TARGET_DIR/"
 info "Seed files copied successfully."

@@ -23,6 +23,14 @@ info "POSTGRESQL bootstrapping started."
 # Network check
 check_network
 
+# Volumes creation
+# postgresql-secondary1/2 are temporarily disabled in docker-compose.yml,
+# their volumes are not created to avoid orphan directories.
+init_volumes "postgresql" $AVENIRS_POSTGRESQL_PRIMARY_VOLUME \
+    $AVENIRS_POSTGRESQL_ARCHIVE_VOLUME
+
+sudo chown 999 $AVENIRS_POSTGRESQL_ARCHIVE_VOLUME
+
 . $POSTGRESQL_SCRIPT_DIR/../../../.secrets.env || err "Unable to load secrets from $POSTGRESQL_SCRIPT_DIR/../../../.secrets.env"
 
 # .env file generation
@@ -36,6 +44,8 @@ echo "POSTGRESQL_OVERLAY_BASENAME=$POSTGRESQL_OVERLAY_BASENAME" >> $POSTGRESQL_E
 echo "POSTGRES_USER=$POSTGRES_USER" >> $POSTGRESQL_ENV_FILE
 echo "SEC_POSTGRES_PASSWORD=$SEC_POSTGRES_PASSWORD" >> $POSTGRESQL_ENV_FILE
 echo "POSTGRES_DB=$POSTGRES_DB" >> $POSTGRESQL_ENV_FILE
+echo "AVENIRS_POSTGRESQL_PRIMARY_VOLUME=$AVENIRS_POSTGRESQL_PRIMARY_VOLUME" >> $POSTGRESQL_ENV_FILE
+echo "AVENIRS_POSTGRESQL_ARCHIVE_VOLUME=$AVENIRS_POSTGRESQL_ARCHIVE_VOLUME" >> $POSTGRESQL_ENV_FILE
 echo "AVENIRS_NETWORK=$AVENIRS_NETWORK" >> $POSTGRESQL_ENV_FILE
 
 GLOBAL_ENV_FILE=$SRV_DEV_SCRIPT_DIR/../../../.env
