@@ -6,11 +6,26 @@ The main bootstrap script will invoque the bootstrap script for each service. A 
 check the branch (if a git submodule), and create a .env file to propagate the settings.
 
 ## Prerequisites
-- Git, 
-- Docker (tested with 24.0.6) 
-- Docker-compose >=2.2.0 for the support of "include".
-- JASYPT_ENCRYPTOR_PASSWORD environment variable must be set (jasypt is used for the bootstrapping stage).
+Works the same on Windows (PowerShell, cmd or Git Bash), macOS (Apple Silicon or Intel)
+and Linux. The machine only needs:
+- Git,
+- Docker with Compose v2 (Docker Desktop on Windows and macOS),
+- Node.js >= 18 (only to run `npm run ...`),
+- the `JASYPT_ENCRYPTOR_PASSWORD` environment variable (jasypt is used for the bootstrapping stage).
 
+Bash, sed, openssl, Java or psql are **not** needed on the machine: the bootstrap
+scripts run in a tools container (`tools/Dockerfile`, `compose.tools.yaml`), started by
+`scripts/srv-dev.mjs` behind each `npm run` command. The service images are published for
+`linux/amd64` and `linux/arm64`, so the same image runs on every machine.
+Maven is still needed for the Liquibase scripts (`npm run *:update-db`, `*:init-db`,
+`*:generate-changelog`) until the migrations run at service startup.
+
+**Windows:** clone with LF line endings, the scripts are read by Linux containers.
+`.gitattributes` enforces it for srv-dev itself; for the submodules, set it once before cloning:
+<pre>
+git config --global core.autocrlf input
+</pre>
+An existing clone in CRLF can be fixed with `.\convert-to-lf.ps1` (PowerShell, in the srv-dev folder).
 
 ## Architecture experimentation
 <figure>
@@ -99,19 +114,13 @@ This instructions will :
 3. Download / generate the docker images.
 4. Run the containers associated to each service (via docker-compose).
 
-⚠️ Warning OS compatibility :  
-**On Windows**, .sh files are CRLF by default, so you need to switch them to LF for scripts to work.   
-To do this, a .ps1 script has been created. To run it, open a powershell and place yourself in the srv-dev folder you've just cloned. Then run the following command:
-<pre>
-.\convert-sh-to-lf.ps1
-</pre>
-
 Available npm scripts :
 - npm run deploy: bootstrap each service and run the containers.
 - npm run clean: stop the containers and reset all modifications made via the bootstrap scripts.
 - npm run purge: idem as clean + docker system prune -a and docker volume prune
 - npm run reset: resets all the services as if they were just installed
-- npm run dev: idem as deploy without detaching the containers
+- npm run deploy-dev: idem as deploy without detaching the containers
+- npm run sh: opens a shell in the tools container (`npm run sh -- "bash scripts/..."` runs one command)
 - npm run sync-modules: synchronize the submodules and set the head to the master or main branch (handles detached head)
 - npm run sync: synchronizes everythind (without detached head)
 

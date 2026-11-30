@@ -139,8 +139,6 @@ function generate_env_file() {
     )
     write_section "Languages & Utils" "${utils[@]}"
 
-    echo "# --- System ---" >> "$target_file"
-    echo "DOCKER_GROUP=$DOCKER_GROUP" >> "$target_file"
 
     verbose ".env file generated successfully."
 }
@@ -156,9 +154,9 @@ function bootstrap_service() {
     local script=$SERVICES_ROOT/$service/scripts/$service-bootstrap.sh
     vvverbose "Target script: $script"
     [ -e "$script" ] || err "script not found: $script"
-    [ -x "$script" ] || err "script not executable: $script"
     info "running: $script"
-    $script
+    # Run through bash: the executable bit is lost on some checkouts (Windows).
+    bash "$script"
 }
 
 # Bootstrap all services
@@ -175,58 +173,5 @@ function bootstrap_services() {
     info "Completed"
 }
 
-check_docker_group() {
-    [ -n "$DOCKER_GROUP" ] || err "DOCKER_GROUP is missing in srv-dev-env.sh"
-    verbose "Using docker group: $DOCKER_GROUP"
-    local entry=""
-    OS=$(detect_os)
-
-    if [ $OS = "Mac" ]; then
-        entry=$(dscl . -list /Groups | grep -e "^$DOCKER_GROUP$")
-    else
-        entry=$(grep -e "^$DOCKER_GROUP:" /etc/group)
-    fi
-
-    if [ -z "$entry" ]; then
-        verbose "Group $DOCKER_GROUP not found"
-        if [ $OS = "Mac" ]; then
-            dscl . -create /Groups/$DOCKER_GROUP
-        else
-            groupadd $DOCKER_GROUP
-        fi
-        verbose "Group $DOCKER_GROUP created"
-    else
-        verbose "Docker group \"$DOCKER_GROUP\" found"
-    fi
-}
-
-function check_prerequisites(){
-    # Checks the docker group
-    check_docker_group
-
-    # Checks that the user is member of Docker group
-    vvverbose "Checking that user $USER is member of docker group $DOCKER_GROUP"
-    groups | grep -qw $DOCKER_GROUP
-    [ $? -ne 0 ] && err "User $USER is not member of docker group $DOCKER_GROUP"
-    verbose "User $USER is memberof docker group $DOCKER_GROUP"
-
-    # Checks the docker volume roots
-    [ -n "$VOLUMES_ROOT" ] || err "VOLUMES_ROOT is missing in srv-dev-env.sh"
-    [ -e $VOLUMES_ROOT -a ! -d $VOLUMES_ROOT ] && err "Volumes root $VOLUMES_ROOT exists but is not a directory"
-
-    if [ ! -e $VOLUMES_ROOT ]
-    then
-        vvverbose "Volumes root not found: $VOLUMES_ROOT, trying to create"
-        sudo mkdir -p $VOLUMES_ROOT || err "Unable to create $VOLUMES_ROOT"
-        sudo chgrp $DOCKER_GROUP $VOLUMES_ROOT || err "Unable to change owner group of $VOLUMES_ROOT to $DOCKER_GROUP"
-        sudo chmod g+u $VOLUMES_ROOT || err "Unable to change permission on $VOLUMES_ROOT (chmod g+u)"
-        sudo chmod g+s $VOLUMES_ROOT || err "Unable to change permission on $VOLUMES_ROOT (chmod g+s)"
-        info "Volume root $VOLUMES_ROOT created."
-    else
-        info "Volumes root checked $VOLUMES_ROOT"
-    fi
-}
-
-check_prerequisites
 check_network
 bootstrap_services
