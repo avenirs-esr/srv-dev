@@ -332,11 +332,25 @@ function init_services() {
 
     [ $cpt -gt 0 ] && vvverbose "Services found from arguments: $SERVICES"
 
-    # Scans the services directory
-    # the echo is to remove the \n it cuold be also done via the GNU option -z of sed
-    [ -z "$SERVICES" ] && { cd $SERVICES_ROOT && SERVICES=$(echo `ls -d *`) \
-        && cd - >/dev/null \
-        || err "Unable to set the services"; }
+    # Scans the services directory. Only the directories with their own scripts are services:
+    # git does not delete untracked files, so a service removed from the repository may leave
+    # an orphan directory (generated .env, data...) in an existing checkout.
+    if [ -z "$SERVICES" ]
+    then
+        [ -d "$SERVICES_ROOT" ] || err "Unable to set the services: $SERVICES_ROOT not found"
+        for service_path in "$SERVICES_ROOT"/*/
+        do
+            service=$(basename "$service_path")
+            if [ -f "$service_path/scripts/$service-bootstrap.sh" ] || [ -f "$service_path/scripts/$service-clean.sh" ]
+            then
+                SERVICES="$SERVICES$service "
+            else
+                vverbose "Ignored directory without service scripts: $service_path"
+            fi
+        done
+        SERVICES=$(echo $SERVICES)
+        [ -z "$SERVICES" ] && err "Unable to set the services"
+    fi
 
     vverbose "Services: $SERVICES"
 }

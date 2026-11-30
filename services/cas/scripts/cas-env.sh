@@ -29,7 +29,9 @@ CAS_ENV_FILE=$CAS_REPOSITORY_DIR/.env
 # as a volume-name/certificate-DN suffix (see cas-saml-init.sh): it guarantees DEV,
 # QUALIF and RECETTE never share the same SAML SP keystore/private key, even if they
 # were ever run on a shared Docker host instead of their own dedicated host.
-fqdn=$(hostname -f)
+# HOST_FQDN: FQDN of the host machine, set by scripts/srv-dev.mjs when the scripts
+# run in the tools container (whose own hostname is meaningless here).
+fqdn=${HOST_FQDN:-$(hostname -f)}
 if [[ "$fqdn" =~ \.recia\.net$ ]]; then
     case "$fqdn" in
         *srv-dev*)
