@@ -144,8 +144,10 @@ const INIT_DIR = 'services/postgresql/avenirs-postgresql-overlay/init';
 const DB_SERVICES = ['api', 'back-office', 'interoperability', 'statistics', 'security'];
 
 // Crée la base d'un service si elle n'existe pas encore (sans toucher aux données existantes).
+const DB_NAMES = { security: 'avenirs_access_control' };
+
 function ensureDb(name) {
-  const db = `avenirs_${dbService(name).replace(/-/g, '_')}`;
+  const db = DB_NAMES[dbService(name)] ?? `avenirs_${name.replace(/-/g, '_')}`;
   const exists = docker(
     ['compose', 'exec', '-T', 'postgresql-primary', 'sh', '-c',
       `psql -U "$POSTGRES_USER" -d template1 -tAc "SELECT 1 FROM pg_database WHERE datname='${db}'" | grep -q 1`],
