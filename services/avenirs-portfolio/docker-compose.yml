@@ -27,17 +27,16 @@ services:
   avenirs-portfolio-back-office:
     container_name: ${AVENIRS_PORTFOLIO_BACK_OFFICE_CONTAINER_NAME}
 
-    build:
-      context: .
-      dockerfile: ./Dockerfile-avenirs-portfolio-back-office
-      args:
-        OVERLAY_DIR: ${AVENIRS_PORTFOLIO_BACK_OFFICE_OVERLAY_BASENAME}
+    # Image publiée par la CI du repo avenirs-portfolio-back-office.
+    image: ghcr.io/avenirs-esr/avenirs-portfolio-back-office:${AVENIRS_PORTFOLIO_BACK_OFFICE_IMAGE_TAG:-develop}
+    pull_policy: always
     restart: always
     ports:
       - "${AVENIRS_PORTFOLIO_BACK_OFFICE_CONTAINER_PORT}:10010"
+    env_file:
+      - ./avenirs-portfolio-overlay/avenirs-portfolio-back-office/src/main/resources/env.properties
     environment:
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
-      - JAVA_XMX=${AVENIRS_PORTFOLIO_BACK_OFFICE_JAVA_XMX:-2048M}
     mem_limit: ${AVENIRS_PORTFOLIO_BACK_OFFICE_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     volumes:
@@ -52,17 +51,16 @@ services:
   avenirs-portfolio-interoperability:
     container_name: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_NAME}
 
-    build:
-      context: .
-      dockerfile: ./Dockerfile-avenirs-portfolio-interoperability
-      args:
-        OVERLAY_DIR: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_OVERLAY_BASENAME}
+    # Image publiée par la CI du repo avenirs-portfolio-interoperability.
+    image: ghcr.io/avenirs-esr/avenirs-portfolio-interoperability:${AVENIRS_PORTFOLIO_INTEROPERABILITY_IMAGE_TAG:-develop}
+    pull_policy: always
     restart: always
     ports:
       - "${AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_PORT}:10020"
+    env_file:
+      - ./avenirs-portfolio-overlay/avenirs-portfolio-interoperability/src/main/resources/env.properties
     environment:
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
-      - JAVA_XMX=${AVENIRS_PORTFOLIO_INTEROPERABILITY_JAVA_XMX:-2048M}
     mem_limit: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -73,17 +71,16 @@ services:
   avenirs-portfolio-statistics:
     container_name: ${AVENIRS_PORTFOLIO_STATISTICS_CONTAINER_NAME}
 
-    build:
-      context: .
-      dockerfile: ./Dockerfile-avenirs-portfolio-statistics
-      args:
-        OVERLAY_DIR: ${AVENIRS_PORTFOLIO_STATISTICS_OVERLAY_BASENAME}
+    # Image publiée par la CI du repo avenirs-portfolio-statistics.
+    image: ghcr.io/avenirs-esr/avenirs-portfolio-statistics:${AVENIRS_PORTFOLIO_STATISTICS_IMAGE_TAG:-develop}
+    pull_policy: always
     restart: always
     ports:
       - "${AVENIRS_PORTFOLIO_STATISTICS_CONTAINER_PORT}:10030"
+    env_file:
+      - ./avenirs-portfolio-overlay/avenirs-portfolio-statistics/src/main/resources/env.properties
     environment:
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
-      - JAVA_XMX=${AVENIRS_PORTFOLIO_STATISTICS_JAVA_XMX:-1024M}
     mem_limit: ${AVENIRS_PORTFOLIO_STATISTICS_MEM_LIMIT:-1536m}
     mem_reservation: 512m
     depends_on:
@@ -94,19 +91,19 @@ services:
   avenirs-portfolio-security:
     container_name: ${AVENIRS_PORTFOLIO_SECURITY_CONTAINER_NAME}
    
-    build:
-      context: .
-      dockerfile: ./Dockerfile-avenirs-portfolio-security
-      args:
-        AVENIRS_PORTFOLIO_SECURITY_VERSION: ${AVENIRS_PORTFOLIO_SECURITY_VERSION}
-        OVERLAY_DIR: ${AVENIRS_PORTFOLIO_SECURITY_OVERLAY_BASENAME}
-        JAVA_VERSION: ${JAVA_VERSION}
+    # Image publiée par la CI du repo avenirs-portfolio-security.
+    image: ghcr.io/avenirs-esr/avenirs-portfolio-security:${AVENIRS_PORTFOLIO_SECURITY_IMAGE_TAG:-develop}
+    pull_policy: always
     restart: no
     ports:
       - "${AVENIRS_PORTFOLIO_SECURITY_CONTAINER_PORT}:12000"
+    env_file:
+      - ./avenirs-portfolio-overlay/avenirs-portfolio-security/src/main/resources/env.properties
     environment:
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
-      - JAVA_XMX=${AVENIRS_PORTFOLIO_SECURITY_JAVA_XMX:-2048M}
+    # Magasin de certificats de srv-dev (certificat du CAS local).
+    volumes:
+      - ./avenirs-portfolio-overlay/avenirs-portfolio-security/opt/java/openjdk/lib/security/cacerts:/opt/java/openjdk/lib/security/cacerts:ro
     mem_limit: ${AVENIRS_PORTFOLIO_SECURITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -117,14 +114,9 @@ services:
   avenirs-cofolio-client:
     container_name: ${AVENIRS_COFOLIO_CLIENT_CONTAINER_NAME}
    
-    build:
-      context: ./avenirs-cofolio-client
-      dockerfile: ../Dockerfile-avenirs-cofolio-client
-      args:
-        OVERLAY_DIR: ${AVENIRS_COFOLIO_CLIENT_OVERLAY_BASENAME}
-        NODE_ALPINE_VERSION: ${NODE_ALPINE_VERSION}
-        PNPM_VERSION: ${PNPM_VERSION:-10.34.2}
-        NGINX_VERSION: ${NGINX_VERSION}
+    # Image publiée par la CI du repo avenirs-cofolio-client.
+    image: ghcr.io/avenirs-esr/avenirs-cofolio-client:${AVENIRS_COFOLIO_CLIENT_IMAGE_TAG:-develop}
+    pull_policy: always
     restart: always
     ports:
       - "${AVENIRS_COFOLIO_CLIENT_CONTAINER_PORT}:80"
@@ -137,14 +129,9 @@ services:
   avenirs-cofolio-backoffice-client:
     container_name: ${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_CONTAINER_NAME}
 
-    build:
-      context: ./avenirs-cofolio-client
-      dockerfile: ../Dockerfile-avenirs-cofolio-backoffice-client
-      args:
-        OVERLAY_DIR: ${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_OVERLAY_BASENAME}
-        NODE_ALPINE_VERSION: ${NODE_ALPINE_VERSION}
-        PNPM_VERSION: ${PNPM_VERSION:-10.34.2}
-        NGINX_VERSION: ${NGINX_VERSION}
+    # Image publiée par la CI du repo avenirs-cofolio-client.
+    image: ghcr.io/avenirs-esr/avenirs-cofolio-backoffice-client:${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_IMAGE_TAG:-develop}
+    pull_policy: always
     restart: always
     ports:
       - "${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_CONTAINER_PORT}:80"
