@@ -60,11 +60,4 @@ remove_file $AVENIRS_PORTFOLIO_STATISTICS_INIT_DB_CLEAR
 
 verbose "Database initialization files removed."
 
-# ---- avenirs-cofolio-client
-if [ "$KEEP_OVERLAY" = false ] ; then
-    remove_overlay $AVENIRS_COFOLIO_CLIENT_REPOSITORY_DIR
-    remove_file $AVENIRS_COFOLIO_CLIENT_ENV_FILE
-    remove_file $AVENIRS_COFOLIO_BACKOFFICE_CLIENT_ENV_FILE
-fi
-
 info "Avenirs portfolio cleaning completed."
