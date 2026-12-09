@@ -141,7 +141,22 @@ function psqlFile(file) {
 }
 
 const INIT_DIR = 'services/postgresql/avenirs-postgresql-overlay/init';
-const DB_SERVICES = ['api', 'back-office', 'interoperability', 'security'];
+const DB_SERVICES = ['api', 'back-office', 'interoperability', 'statistics', 'security'];
+
+// Crée la base d'un service si elle n'existe pas encore (sans toucher aux données existantes).
+const DB_NAMES = { security: 'avenirs_access_control' };
+
+function ensureDb(name) {
+  const db = DB_NAMES[dbService(name)] ?? `avenirs_${name.replace(/-/g, '_')}`;
+  const exists = docker(
+    ['compose', 'exec', '-T', 'postgresql-primary', 'sh', '-c',
+      `psql -U "$POSTGRES_USER" -d template1 -tAc "SELECT 1 FROM pg_database WHERE datname='${db}'" | grep -q 1`],
+    { allowFailure: true },
+  ) === 0;
+  if (exists) return console.log(`srv-dev: base ${db} déjà présente`);
+  console.log(`srv-dev: base ${db} absente, initialisation`);
+  commands['db:init'](name);
+}
 
 function dbService(name) {
   if (!DB_SERVICES.includes(name)) {
@@ -199,6 +214,8 @@ const commands = {
   // npm run db:clean -- api   /   npm run db:init -- back-office
   'db:clean': (name) => psqlFile(`${INIT_DIR}/10_avenirs-${dbService(name)}_clean.generated.sql`),
   'db:init': (name) => psqlFile(`${INIT_DIR}/11_avenirs-${dbService(name)}_init-db.generated.sql`),
+  'db:ensure': (name) => ensureDb(name),
+  'db:ensure-all': () => DB_SERVICES.forEach(ensureDb),
   'storage:reset': () => tools('bash services/avenirs-portfolio/scripts/reset-storage-volume.sh'),
 
   // Place chaque sous-module sur la branche de .gitmodules et la met à jour.

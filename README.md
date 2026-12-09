@@ -143,7 +143,7 @@ The submodule is still used to run the Liquibase migrations (`npm run api:update
 ## Cofolio applications images
 
 The Portfolio services (`avenirs-portfolio-api`, `-security`, `-back-office`,
-`-interoperability`) and the two front-end applications (`avenirs-cofolio-client`
+`-interoperability`, `-statistics`) and the two front-end applications (`avenirs-cofolio-client`
 under `/cofolio/`, `avenirs-cofolio-backoffice-client` under `/back-office/`) are no
 longer built here: each repository publishes its image on GHCR
 (`ghcr.io/avenirs-esr/<name>`, amd64 and arm64) and Compose pulls it.
