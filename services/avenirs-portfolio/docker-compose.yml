@@ -14,6 +14,11 @@ services:
     env_file:
       - ./avenirs-portfolio-overlay/avenirs-portfolio-api/src/main/resources/env.properties
     environment:
+      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
+      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD}
+      - BACK_OFFICE_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      - INTEROPERABILITY_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      - STATISTICS_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_API_MEM_LIMIT:-2560m}
     mem_reservation: 512m
@@ -36,6 +41,9 @@ services:
     env_file:
       - ./avenirs-portfolio-overlay/avenirs-portfolio-back-office/src/main/resources/env.properties
     environment:
+      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
+      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
+      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_BACK_OFFICE_MEM_LIMIT:-2560m}
     mem_reservation: 512m
@@ -60,6 +68,9 @@ services:
     env_file:
       - ./avenirs-portfolio-overlay/avenirs-portfolio-interoperability/src/main/resources/env.properties
     environment:
+      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
+      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
+      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
@@ -80,6 +91,9 @@ services:
     env_file:
       - ./avenirs-portfolio-overlay/avenirs-portfolio-statistics/src/main/resources/env.properties
     environment:
+      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
+      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
+      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_STATISTICS_MEM_LIMIT:-1536m}
     mem_reservation: 512m
@@ -100,6 +114,13 @@ services:
     env_file:
       - ./avenirs-portfolio-overlay/avenirs-portfolio-security/src/main/resources/env.properties
     environment:
+      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
+      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD}
+      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_SECURITY_API_KEY}
+      - BACK_OFFICE_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      - INTEROPERABILITY_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      - STATISTICS_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      - OIDC_CLIENT_SECRET=${SEC_APISIX_OIDC_CLIENT_SECRET}
       - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     # Magasin de certificats de srv-dev (certificat du CAS local).
     volumes:
