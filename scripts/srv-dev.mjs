@@ -130,28 +130,14 @@ const CHECK = 'bash ./scripts/check-prerequisites.sh -vv';
 const CLEAN = 'bash ./scripts/srv-dev-clean.sh -vv';
 const BOOTSTRAP = 'bash ./scripts/srv-dev-bootstrap.sh -vv';
 
-// Exécute un fichier SQL dans le conteneur Postgres (le psql du poste n'est plus requis).
-function avenirsDatabases(action, service) {
+// Lance le script d'init de Postgres (services/postgresql/init) dans son conteneur :
+// le psql du poste n'est pas requis.
+function avenirsDatabases(...args) {
   docker(['compose', 'exec', '-T', 'postgresql-primary',
-    '/docker-entrypoint-initdb.d/10-avenirs-databases.sh', action, service]);
+    '/docker-entrypoint-initdb.d/10-avenirs-databases.sh', ...args]);
 }
 
 const DB_SERVICES = ['api', 'back-office', 'interoperability', 'statistics', 'security'];
-
-// Crée la base d'un service si elle n'existe pas encore (sans toucher aux données existantes).
-const DB_NAMES = { security: 'avenirs_access_control' };
-
-function ensureDb(name) {
-  const db = DB_NAMES[dbService(name)] ?? `avenirs_${name.replace(/-/g, '_')}`;
-  const exists = docker(
-    ['compose', 'exec', '-T', 'postgresql-primary', 'sh', '-c',
-      `psql -U "$POSTGRES_USER" -d template1 -tAc "SELECT 1 FROM pg_database WHERE datname='${db}'" | grep -q 1`],
-    { allowFailure: true },
-  ) === 0;
-  if (exists) return console.log(`srv-dev: base ${db} déjà présente`);
-  console.log(`srv-dev: base ${db} absente, initialisation`);
-  commands['db:init'](name);
-}
 
 function dbService(name) {
   if (!DB_SERVICES.includes(name)) {
@@ -159,47 +145,6 @@ function dbService(name) {
     process.exit(1);
   }
   return name;
-}
-
-// Secrets de .secrets.env (lignes « export CLE=valeur »), sans passer par un shell.
-function readSecrets() {
-  const file = join(ROOT, '.secrets.env');
-  if (!existsSync(file)) {
-    console.error('srv-dev: .secrets.env introuvable (Vaultwarden, ou .secrets.env.example)');
-    process.exit(1);
-  }
-  const secrets = {};
-  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
-    if (m) secrets[m[1]] = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-  }
-  return secrets;
-}
-
-// Lance un goal Liquibase de Maven dans le dépôt d'un service, connecté à la base de
-// srv-dev (localhost:65432) avec le mot de passe de .secrets.env. Postgres exige un mot
-// de passe pour toute connexion réseau : il est passé par MAVEN_OPTS, pas en argument,
-// pour ne pas apparaître dans la liste des processus.
-function liquibase(name, ...goals) {
-  const service = dbService(name);
-  const key = `SEC_AVENIRS_PORTFOLIO_${service.toUpperCase().replace(/-/g, '_')}_DB_PASSWORD`;
-  const password = readSecrets()[key];
-  if (!password) {
-    console.error(`srv-dev: ${key} manque dans .secrets.env (voir .secrets.env.example)`);
-    process.exit(1);
-  }
-  if (!goals.length) goals = ['update'];
-  const res = spawnSync(process.platform === 'win32' ? 'mvn.cmd' : 'mvn', goals.map((g) => `liquibase:${g}`), {
-    cwd: join(ROOT, 'services', 'avenirs-portfolio', `avenirs-portfolio-${service}`),
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-    env: { ...process.env, MAVEN_OPTS: `${process.env.MAVEN_OPTS ?? ''} -Dliquibase.password=${password}`.trim() },
-  });
-  if (res.error) {
-    console.error(`srv-dev: impossible de lancer Maven : ${res.error.message}`);
-    process.exit(1);
-  }
-  if (res.status !== 0) process.exit(res.status ?? 1);
 }
 
 const commands = {
@@ -247,14 +192,21 @@ const commands = {
   'pg:restore': () =>
     docker(['compose', 'run', '--rm', '--no-deps', '--entrypoint', '', 'postgresql-primary', 'pg-restore.sh']),
 
-  // npm run db:clean -- api   /   npm run db:init -- back-office
-  // Même script que l'init de Postgres (services/postgresql/init), lancé dans le conteneur.
+  // Bases des services, avec le script d'init de Postgres (services/postgresql/init).
+  // npm run db:init               crée les rôles et bases absents (sans toucher aux autres)
+  // npm run db:init -- api        idem pour un service
+  // npm run db:clean -- api       supprime la base et les rôles d'un service
+  // npm run db:reset -- api       base vide, puis redémarrage du service : Liquibase recrée
+  //                               le schéma et les seeders le remplissent
+  'db:init': (name) => (name ? avenirsDatabases('create', dbService(name)) : avenirsDatabases()),
   'db:clean': (name) => avenirsDatabases('drop', dbService(name)),
-  'db:init': (name) => avenirsDatabases('create', dbService(name)),
-  'db:ensure': (name) => ensureDb(name),
-  'db:ensure-all': () => DB_SERVICES.forEach(ensureDb),
-  // npm run liquibase -- api update   /   npm run liquibase -- back-office diff
-  liquibase: (name, ...goals) => liquibase(name, ...goals),
+  'db:reset': (name) => {
+    const service = dbService(name);
+    avenirsDatabases('drop', service);
+    avenirsDatabases('create', service);
+    if (service === 'api') commands['storage:reset']();
+    docker(['compose', 'restart', `avenirs-portfolio-${service}`]);
+  },
   'storage:reset': () => tools('bash services/avenirs-portfolio/scripts/reset-storage-volume.sh'),
 
   // Place chaque sous-module sur la branche de .gitmodules et la met à jour.
