@@ -18,7 +18,6 @@ back-office      avenirs_back_office          avenirs_back_office_admin      ave
 interoperability avenirs_interoperability     avenirs_interoperability_admin avenirs_interoperability_admin_role dev   AVENIRS_INTEROPERABILITY_DB_PASSWORD
 statistics       avenirs_statistics           avenirs_statistics_admin       avenirs_statistics_admin_role       dev   AVENIRS_STATISTICS_DB_PASSWORD
 security         avenirs_access_control       avenirs_security_admin         avenirs_security_admin_role         dev   AVENIRS_SECURITY_DB_PASSWORD
-security-test    avenirs_access_control_test  avenirs_security_admin_test    avenirs_security_admin_role_test    test  AVENIRS_SECURITY_TEST_DB_PASSWORD
 "
 
 avenirs_psql() {

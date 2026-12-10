@@ -39,7 +39,7 @@ echo "POSTGRES_DB=$POSTGRES_DB" >> $POSTGRESQL_ENV_FILE
 # Passwords of the micro-services databases, used by init/10-avenirs-databases.sh.
 for secret in SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD \
               SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD \
-              SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_SECURITY_TEST_DB_PASSWORD; do
+              SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD; do
   [ -n "${!secret}" ] || err "$secret is missing from .secrets.env (see .secrets.env.example)"
   echo "$secret=${!secret}" >> $POSTGRESQL_ENV_FILE
 done
