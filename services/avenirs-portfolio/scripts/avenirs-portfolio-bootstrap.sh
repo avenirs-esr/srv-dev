@@ -76,6 +76,10 @@ for secret in SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_BACK_O
   [ -n "${!secret}" ] || err "$secret is missing from .secrets.env (see .secrets.env.example)"
   set_rotating_env_value "$secret" "${!secret}" "$AVENIRS_PORTFOLIO_ENV_FILE"
 done
+
+# Seeders of the demo data (see .secrets.env.example): true by default, false on the
+# servers whose data must not be seeded.
+set_rotating_env_value "AVENIRS_PORTFOLIO_SEEDER_ENABLED" "${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}" "$AVENIRS_PORTFOLIO_ENV_FILE"
 write_env_file "AVENIRS_PORTFOLIO_API_CONTAINER_NAME" "$AVENIRS_PORTFOLIO_API_CONTAINER_NAME" ">>" "$AVENIRS_PORTFOLIO_ENV_FILE"
 write_env_file "AVENIRS_PORTFOLIO_API_CONTAINER_PORT" "$AVENIRS_PORTFOLIO_API_CONTAINER_PORT" ">>" "$AVENIRS_PORTFOLIO_ENV_FILE"
 write_env_file "AVENIRS_PORTFOLIO_API_VERSION" "$AVENIRS_PORTFOLIO_API_VERSION" ">>" "$AVENIRS_PORTFOLIO_ENV_FILE"
@@ -104,7 +108,6 @@ write_env_file "AVENIRS_PORTFOLIO_STATISTICS_SPRING_ENV_FILE" "$AVENIRS_PORTFOLI
 # ---- avenirs-portfolio-api
 # Spring env file generation
 write_env_file "spring.datasource.url" "jdbc:postgresql://$AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME:5432/avenirs_api" ">" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
-write_env_file "seeder.enabled" "true" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 write_env_file "avenirs.back-office.base-url" "http://$AVENIRS_PORTFOLIO_BACK_OFFICE_CONTAINER_NAME:10010/back-office" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 write_env_file "avenirs.interoperability.base-url" "http://$AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_NAME:10020/interoperability" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
 write_env_file "avenirs.interoperability.actuator.health" "http://$AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_NAME:10020/actuator/health" ">>" $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE;
@@ -179,8 +182,6 @@ install_overlay $AVENIRS_PORTFOLIO_API_OVERLAY_DIR $AVENIRS_PORTFOLIO_API_REPOSI
 # ---- avenirs-portfolio-back-office
 # Spring env file generation
 write_env_file "spring.datasource.url" "jdbc:postgresql://$AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME:5432/avenirs_back_office" ">" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
-write_env_file "seeder.enabled" "true" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
-write_env_file "seeder.source" "FAKER" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
 
 [ "${HOST_HOSTNAME:-$(hostname)}" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
 write_env_file "app.server.url" "http://$swagger_root/avenirs-portfolio-back-office" ">>" $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE;
@@ -196,8 +197,6 @@ install_overlay $AVENIRS_PORTFOLIO_BACK_OFFICE_OVERLAY_DIR $AVENIRS_PORTFOLIO_BA
 # ---- avenirs-portfolio-interoperability
 # Spring env file generation
 write_env_file  "spring.datasource.url" "jdbc:postgresql://$AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME:5432/avenirs_interoperability" ">" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
-write_env_file  "seeder.enabled" "true" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
-write_env_file  "seeder.source" "CSV" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
 
 [ "${HOST_HOSTNAME:-$(hostname)}" = "srv-dev-avenir" ] && swagger_root="srv-dev-avenir.srv-avenir.brgm.recia.net" || swagger_root="localhost"
 write_env_file  "app.server.url" "http://$swagger_root/avenirs-portfolio-interoperability" ">>" $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE;
@@ -282,6 +281,17 @@ set_rotating_env_value "security.hmac.secret" "$AVENIRS_PORTFOLIO_HMAC_SECRET" $
 echo "install_overlay $AVENIRS_PORTFOLIO_SECURITY_OVERLAY_DIR $AVENIRS_PORTFOLIO_SECURITY_REPOSITORY_DIR"
 install_overlay $AVENIRS_PORTFOLIO_SECURITY_OVERLAY_DIR $AVENIRS_PORTFOLIO_SECURITY_REPOSITORY_DIR
 
+
+# Seeders: driven by SEEDER_ENABLED / SEEDER_SOURCE in docker-compose.yml.
+# Former seeder.enabled / seeder.source lines of the env.properties files are removed,
+# so that docker-compose.yml is the only place where they are set.
+for env_file in $AVENIRS_PORTFOLIO_API_SPRING_ENV_FILE $AVENIRS_PORTFOLIO_BACK_OFFICE_SPRING_ENV_FILE \
+                $AVENIRS_PORTFOLIO_INTEROPERABILITY_SPRING_ENV_FILE $AVENIRS_PORTFOLIO_STATISTICS_SPRING_ENV_FILE \
+                $AVENIRS_PORTFOLIO_SECURITY_SPRING_ENV_FILE; do
+  [ -f "$env_file" ] || continue
+  grep -Ev "^[[:space:]]*seeder\.(enabled|source)=" "$env_file" > "${env_file}.tmp"
+  mv "${env_file}.tmp" "$env_file"
+done
 
 . $AVENIRS_PORTFOLIO_SCRIPT_DIR/init-storage-volume.sh
 
