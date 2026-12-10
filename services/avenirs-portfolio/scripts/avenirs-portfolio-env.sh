@@ -116,42 +116,4 @@ AVENIRS_PORTFOLIO_SECURITY_OVERLAY_BASENAME=$AVENIRS_PORTFOLIO_OVERLAY_BASENAME/
 
 AVENIRS_PORTFOLIO_SECURITY_SPRING_ENV_FILE=$AVENIRS_PORTFOLIO_SECURITY_OVERLAY_DIR/src/main/resources/env.properties
 
-# Database initialization
-PGSQL_INIT_DIR=$POSTGRESQL_OVERLAY_DIR/init
-# Database creation scripts: templates filled with the passwords of .secrets.env.
-AVENIRS_PORTFOLIO_DB_INIT_DIR=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../db-init
-AVENIRS_PORTFOLIO_SECURITY_CLEAN_DB=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../avenirs-portfolio-security/src/main/resources/db/clean.sql
-AVENIRS_PORTFOLIO_SECURITY_CLEAN_DB_CLEAR=$PGSQL_INIT_DIR/10_avenirs-security_clean.generated.sql
-
-AVENIRS_PORTFOLIO_SECURITY_INIT_DB=$AVENIRS_PORTFOLIO_DB_INIT_DIR/security-init-db.sql.template
-AVENIRS_PORTFOLIO_SECURITY_INIT_DB_CLEAR=$PGSQL_INIT_DIR/11_avenirs-security_init-db.generated.sql
-
-AVENIRS_PORTFOLIO_SECURITY_CLEAN_TEST_DB=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../avenirs-portfolio-security/src/test/resources/db/clean-test-db.sql
-AVENIRS_PORTFOLIO_SECURITY_CLEAN_TEST_DB_CLEAR=$PGSQL_INIT_DIR/12_avenirs-security_clean-test-db.generated.sql
-
-AVENIRS_PORTFOLIO_SECURITY_INIT_TEST_DB=$AVENIRS_PORTFOLIO_DB_INIT_DIR/security-init-test-db.sql.template
-AVENIRS_PORTFOLIO_SECURITY_INIT_TEST_DB_CLEAR=$PGSQL_INIT_DIR/13_avenirs-security_init-test-db.generated.sql
-
-AVENIRS_PORTFOLIO_API_CLEAN_DB=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../avenirs-portfolio-api/src/main/resources/db/clean.sql
-AVENIRS_PORTFOLIO_API_CLEAN_DB_CLEAR=$PGSQL_INIT_DIR/10_avenirs-api_clean.generated.sql
-
-AVENIRS_PORTFOLIO_API_INIT_DB=$AVENIRS_PORTFOLIO_DB_INIT_DIR/api-init-db.sql.template
-AVENIRS_PORTFOLIO_API_INIT_DB_CLEAR=$PGSQL_INIT_DIR/11_avenirs-api_init-db.generated.sql
-
-AVENIRS_PORTFOLIO_BACK_OFFICE_CLEAN_DB=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../avenirs-portfolio-back-office/src/main/resources/db/clean.sql
-AVENIRS_PORTFOLIO_BACK_OFFICE_CLEAN_DB_CLEAR=$PGSQL_INIT_DIR/10_avenirs-back-office_clean.generated.sql
-
-AVENIRS_PORTFOLIO_BACK_OFFICE_INIT_DB=$AVENIRS_PORTFOLIO_DB_INIT_DIR/back-office-init-db.sql.template
-AVENIRS_PORTFOLIO_BACK_OFFICE_INIT_DB_CLEAR=$PGSQL_INIT_DIR/11_avenirs-back-office_init-db.generated.sql
-
-AVENIRS_PORTFOLIO_INTEROPERABILITY_CLEAN_DB=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../avenirs-portfolio-interoperability/src/main/resources/db/clean.sql
-AVENIRS_PORTFOLIO_INTEROPERABILITY_CLEAN_DB_CLEAR=$PGSQL_INIT_DIR/10_avenirs-interoperability_clean.generated.sql
-
-AVENIRS_PORTFOLIO_INTEROPERABILITY_INIT_DB=$AVENIRS_PORTFOLIO_DB_INIT_DIR/interoperability-init-db.sql.template
-AVENIRS_PORTFOLIO_INTEROPERABILITY_INIT_DB_CLEAR=$PGSQL_INIT_DIR/11_avenirs-interoperability_init-db.generated.sql
-
-AVENIRS_PORTFOLIO_STATISTICS_CLEAN_DB=$AVENIRS_PORTFOLIO_SCRIPT_DIR/../avenirs-portfolio-statistics/src/main/resources/db/clean.sql
-AVENIRS_PORTFOLIO_STATISTICS_CLEAN_DB_CLEAR=$PGSQL_INIT_DIR/10_avenirs-statistics_clean.generated.sql
-
-AVENIRS_PORTFOLIO_STATISTICS_INIT_DB=$AVENIRS_PORTFOLIO_DB_INIT_DIR/statistics-init-db.sql.template
-AVENIRS_PORTFOLIO_STATISTICS_INIT_DB_CLEAR=$PGSQL_INIT_DIR/11_avenirs-statistics_init-db.generated.sql
+# Databases: created by services/postgresql/init/10-avenirs-databases.sh

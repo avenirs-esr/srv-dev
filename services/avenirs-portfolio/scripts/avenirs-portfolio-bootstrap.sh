@@ -70,7 +70,7 @@ write_env_file "JASYPT_ENCRYPTOR_PASSWORD" "$JASYPT_ENCRYPTOR_PASSWORD" ">" "$AV
 # Copied to .env on every run, so that a value changed in .secrets.env is applied.
 for secret in SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD \
               SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD \
-              SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD SEC_AVENIRS_PORTFOLIO_SECURITY_TEST_DB_PASSWORD \
+              SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD \
               SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY SEC_AVENIRS_PORTFOLIO_SECURITY_API_KEY \
               SEC_APISIX_OIDC_CLIENT_SECRET; do
   [ -n "${!secret}" ] || err "$secret is missing from .secrets.env (see .secrets.env.example)"
@@ -282,66 +282,6 @@ set_rotating_env_value "security.hmac.secret" "$AVENIRS_PORTFOLIO_HMAC_SECRET" $
 echo "install_overlay $AVENIRS_PORTFOLIO_SECURITY_OVERLAY_DIR $AVENIRS_PORTFOLIO_SECURITY_REPOSITORY_DIR"
 install_overlay $AVENIRS_PORTFOLIO_SECURITY_OVERLAY_DIR $AVENIRS_PORTFOLIO_SECURITY_REPOSITORY_DIR
 
-
-# Database initialization files generation
-info "Database initialization files generation for avenirs-portfolio-security"
-
-cat $AVENIRS_PORTFOLIO_SECURITY_CLEAN_DB  > $AVENIRS_PORTFOLIO_SECURITY_CLEAN_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_SECURITY_CLEAN_DB_CLEAR"
-
-cat $AVENIRS_PORTFOLIO_SECURITY_CLEAN_TEST_DB  > $AVENIRS_PORTFOLIO_SECURITY_CLEAN_TEST_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_SECURITY_CLEAN_TEST_DB_CLEAR"
-
-substitute_secrets_and_dynamics $AVENIRS_PORTFOLIO_SECURITY_INIT_DB $AVENIRS_PORTFOLIO_SECURITY_INIT_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_SECURITY_INIT_DB_CLEAR"
-
-substitute_secrets_and_dynamics $AVENIRS_PORTFOLIO_SECURITY_INIT_TEST_DB $AVENIRS_PORTFOLIO_SECURITY_INIT_TEST_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_SECURITY_INIT_TEST_DB_CLEAR"
-
-info "Initialization files for avenirs-portfolio-security generated."
-
-info "Database initialization files generation for avenirs-portfolio-api"
-
-cat $AVENIRS_PORTFOLIO_API_CLEAN_DB  > $AVENIRS_PORTFOLIO_API_CLEAN_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_API_CLEAN_DB_CLEAR"
-
-substitute_secrets_and_dynamics $AVENIRS_PORTFOLIO_API_INIT_DB $AVENIRS_PORTFOLIO_API_INIT_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_API_INIT_DB_CLEAR"
-
-info "Initialization files for avenirs-portfolio-api generated."
-
-
-info "Database initialization files generation for avenirs-portfolio-back-office"
-
-cat $AVENIRS_PORTFOLIO_BACK_OFFICE_CLEAN_DB  > $AVENIRS_PORTFOLIO_BACK_OFFICE_CLEAN_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_BACK_OFFICE_CLEAN_DB_CLEAR"
-
-substitute_secrets_and_dynamics $AVENIRS_PORTFOLIO_BACK_OFFICE_INIT_DB $AVENIRS_PORTFOLIO_BACK_OFFICE_INIT_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_BACK_OFFICE_INIT_DB_CLEAR"
-
-info "Initialization files for avenirs-portfolio-back-office generated."
-
-
-info "Database initialization files generation for avenirs-portfolio-interoperability"
-
-cat $AVENIRS_PORTFOLIO_INTEROPERABILITY_CLEAN_DB  > $AVENIRS_PORTFOLIO_INTEROPERABILITY_CLEAN_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_INTEROPERABILITY_CLEAN_DB_CLEAR"
-
-substitute_secrets_and_dynamics $AVENIRS_PORTFOLIO_INTEROPERABILITY_INIT_DB $AVENIRS_PORTFOLIO_INTEROPERABILITY_INIT_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_INTEROPERABILITY_INIT_DB_CLEAR"
-
-info "Initialization files for avenirs-portfolio-interoperability generated."
-
-
-info "Database initialization files generation for avenirs-portfolio-statistics"
-
-cat $AVENIRS_PORTFOLIO_STATISTICS_CLEAN_DB  > $AVENIRS_PORTFOLIO_STATISTICS_CLEAN_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_STATISTICS_CLEAN_DB_CLEAR"
-
-substitute_secrets_and_dynamics $AVENIRS_PORTFOLIO_STATISTICS_INIT_DB $AVENIRS_PORTFOLIO_STATISTICS_INIT_DB_CLEAR
-vverbose "Created $AVENIRS_PORTFOLIO_STATISTICS_INIT_DB_CLEAR"
-
-info "Initialization files for avenirs-portfolio-statistics generated."
 
 . $AVENIRS_PORTFOLIO_SCRIPT_DIR/init-storage-volume.sh
 

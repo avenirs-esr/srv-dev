@@ -131,16 +131,11 @@ const CLEAN = 'bash ./scripts/srv-dev-clean.sh -vv';
 const BOOTSTRAP = 'bash ./scripts/srv-dev-bootstrap.sh -vv';
 
 // Exécute un fichier SQL dans le conteneur Postgres (le psql du poste n'est plus requis).
-function psqlFile(file) {
-  const sql = readFileSync(join(ROOT, file));
-  docker(
-    ['compose', 'exec', '-T', 'postgresql-primary', 'sh', '-c',
-      'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d template1'],
-    { input: sql },
-  );
+function avenirsDatabases(action, service) {
+  docker(['compose', 'exec', '-T', 'postgresql-primary',
+    '/docker-entrypoint-initdb.d/10-avenirs-databases.sh', action, service]);
 }
 
-const INIT_DIR = 'services/postgresql/avenirs-postgresql-overlay/init';
 const DB_SERVICES = ['api', 'back-office', 'interoperability', 'statistics', 'security'];
 
 // Crée la base d'un service si elle n'existe pas encore (sans toucher aux données existantes).
@@ -253,8 +248,9 @@ const commands = {
     docker(['compose', 'run', '--rm', '--no-deps', '--entrypoint', '', 'postgresql-primary', 'pg-restore.sh']),
 
   // npm run db:clean -- api   /   npm run db:init -- back-office
-  'db:clean': (name) => psqlFile(`${INIT_DIR}/10_avenirs-${dbService(name)}_clean.generated.sql`),
-  'db:init': (name) => psqlFile(`${INIT_DIR}/11_avenirs-${dbService(name)}_init-db.generated.sql`),
+  // Même script que l'init de Postgres (services/postgresql/init), lancé dans le conteneur.
+  'db:clean': (name) => avenirsDatabases('drop', dbService(name)),
+  'db:init': (name) => avenirsDatabases('create', dbService(name)),
   'db:ensure': (name) => ensureDb(name),
   'db:ensure-all': () => DB_SERVICES.forEach(ensureDb),
   // npm run liquibase -- api update   /   npm run liquibase -- back-office diff

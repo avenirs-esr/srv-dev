@@ -20,6 +20,13 @@ services:
       POSTGRES_PASSWORD: ${SEC_POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       PGBACKREST_PG1_USER: ${POSTGRES_USER}
+      # Mots de passe des bases des services (.secrets.env), lus par init/10-avenirs-databases.sh.
+      AVENIRS_API_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD}
+      AVENIRS_BACK_OFFICE_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
+      AVENIRS_INTEROPERABILITY_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
+      AVENIRS_STATISTICS_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
+      AVENIRS_SECURITY_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD}
+      AVENIRS_SECURITY_TEST_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_SECURITY_TEST_DB_PASSWORD}
     mem_limit: 768m
     mem_reservation: 256m
     volumes:
@@ -27,7 +34,8 @@ services:
       - postgres_primary_backup:/var/lib/pgbackrest
       - ./${POSTGRESQL_OVERLAY_BASENAME}/primary_postgresql.conf:/etc/postgresql.conf
       - ./${POSTGRESQL_OVERLAY_BASENAME}/primary_pg_hba.conf:/etc/pg_hba.conf
-      - ./${POSTGRESQL_OVERLAY_BASENAME}/init/:/docker-entrypoint-initdb.d
+      # Rôles et bases des services, créés au premier démarrage (dossier de données vide).
+      - ./init/:/docker-entrypoint-initdb.d:ro
     ports:
       - "65432:5432"
     networks:
