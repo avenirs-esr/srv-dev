@@ -2,7 +2,8 @@
 # Bases des micro-services du portfolio : un rôle et une base par service.
 #
 # L'image postgres lance ce script au premier démarrage (dossier de données vide), depuis
-# /docker-entrypoint-initdb.d. srv-dev le relance pour un service (npm run db:init / db:clean) :
+# /docker-entrypoint-initdb.d. On le relance sur une stack démarrée (voir le README de srv-dev :
+# docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh ...) :
 #   10-avenirs-databases.sh                   crée les rôles et bases absents, pour tous les services
 #   10-avenirs-databases.sh create <service>  idem pour un service
 #   10-avenirs-databases.sh drop <service>    supprime la base et les rôles d'un service

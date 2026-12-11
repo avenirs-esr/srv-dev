@@ -9,7 +9,7 @@ qualif, recette).
 
 Git and Docker with Compose v2 (Docker Desktop on Windows and macOS), on Windows, macOS
 (Apple Silicon or Intel) or Linux: the images are published for `linux/amd64` and `linux/arm64`.
-Node.js is only needed for the `npm run` shortcuts below.
+Node.js is only needed to commit in srv-dev (Husky and commitlint, `npm install` once).
 
 **Windows:** clone with LF line endings (`.gitattributes` enforces it), the configuration files
 are read by Linux containers.
@@ -61,20 +61,26 @@ The deployment of qualif and recette writes them from `tags.conf` of avenirs-dep
 
 ## Commands
 
-| Need | Command | npm shortcut |
-| --- | --- | --- |
-| Start or update | `docker compose pull && docker compose up -d` | `npm run deploy` |
-| Stop | `docker compose down` | `npm run clean` |
-| Start from scratch (deletes the data) | `docker compose down -v`, then start | `npm run reset` |
-| Logs of a service | `docker compose logs -f avenirs-portfolio-api` | |
-| Database of a service | see *Database initialisation* | `npm run db:init`, `db:reset` |
+From the srv-dev folder:
+
+| Need | Command |
+| --- | --- |
+| Start or update | `docker compose pull && docker compose up -d --remove-orphans` |
+| Restart one service on a new image | `docker compose pull avenirs-portfolio-api && docker compose up -d avenirs-portfolio-api` |
+| Logs of a service | `docker compose logs -f avenirs-portfolio-api` |
+| State of the containers | `docker compose ps` |
+| Stop | `docker compose down` |
+| Start from scratch (deletes every volume: databases, files, CAS keys) | `docker compose down -v`, then start |
+| Database of a service | see *Database initialisation* |
+| Backups and restore of PostgreSQL | see [services/postgresql/README-backup.md](services/postgresql/README-backup.md) |
 
 ## End-points
 
 - `http://<server>/cofolio/` and `http://<server>/back-office/`: the fronts
 - `http://<server>/apim/` (fixed mock tokens) and `http://<server>/apim/v1/` (session): the API
 - `http://<server>/cas` -> e.g.:  `http://<server\>/cas/login`
-- `http://<server>/avenirs-portfolio-api/swagger-ui/index.html`, `http://<server>/api-specs/openapi-merged.json`
+- `http://<server>/avenirs-portfolio-api/swagger-ui/index.html`, `http://<server>/avenirs-portfolio-security/swagger-ui/index.html`
+- `http://<server>/api-specs/openapi-merged.json`: merged specification of the services, built into the gateway image
 
 HTTPS on port 443 uses the self-signed certificate of the gateway image ([avenirs-gateway](https://github.com/avenirs-esr/avenirs-gateway)).
 
@@ -85,13 +91,23 @@ PostgreSQL runs it on its first start (empty data directory). The passwords come
 `.secrets.env` (`SEC_AVENIRS_PORTFOLIO_*_DB_PASSWORD`). The tables are then created by each
 service at startup (Liquibase).<br/>
 The same script creates or deletes the database of one service on a running stack:
-<pre>
-npm run db:init             # creates the roles and databases that are missing, for every service
-npm run db:init -- api      # same, for one service
-npm run db:clean -- api     # deletes the database and the roles of a service
-npm run db:reset -- api     # empty database, then restarts the service: Liquibase creates the
-                            # tables and the seeders fill them (api: storage volume reset too)
-</pre>
+`<service>` is one of `api`, `back-office`, `interoperability`, `statistics`, `security`:
+
+```bash
+# Roles and databases that are missing, for every service (or one: add create <service>)
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh
+# Delete the database and the roles of a service
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh drop <service>
+```
+
+Empty database of a service, filled again by the service: delete it, create it, then restart
+the service (Liquibase creates the tables and the seeders fill them):
+
+```bash
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh drop <service>
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh create <service>
+docker compose restart avenirs-portfolio-<service>
+```
 
 ### Seeders
 The api, back-office, interoperability and security services fill an empty database with
@@ -100,7 +116,13 @@ They are on by default; a server whose data must not be seeded (qualif, recette)
 `AVENIRS_PORTFOLIO_SEEDER_ENABLED=false` in its `.env`.
 The sample files of the seeded documents ship in the api image (`seed-files/` of the api
 repository): Docker copies them into the `srv-dev_file-storage` volume when it is created,
-and `npm run storage:reset` puts them back.
+and recreating the volume puts them back:
+
+```bash
+docker compose rm --stop --force avenirs-portfolio-api
+docker volume rm srv-dev_file-storage
+docker compose up -d avenirs-portfolio-api
+```
 
 ### Connecting to PostgreSQL
 Without a password only from inside the container (`docker exec … psql`, pgBackRest).
@@ -128,7 +150,7 @@ the gateway and the services: after a change, `docker compose up -d` recreates t
 
 ## Moving an existing machine from the bootstrap
 
-Up to this version, `npm run deploy` generated `.env` and `services/avenirs-portfolio/.env`. Their
+Up to this version, the bootstrap (`npm run deploy`) generated `.env` and `services/avenirs-portfolio/.env`. Their
 values become the `.env` of the machine, once:
 
 ```bash
@@ -141,6 +163,8 @@ e.g. `openssl rand -base64 32`; it was renewed by every deployment before) and r
 `docker compose up -d`. The containers move to the network of the Compose project
 (`srv-dev_default`); the former `avenirs-network` is unused and can be removed with
 `docker network rm avenirs-network`. The volumes keep their names.
+Docker Compose then warns that `srv-dev_file-storage` "was not created by Docker Compose": the
+volume is used as is, the warning can be ignored.
 
 ## Test
 

@@ -12,12 +12,6 @@ services:
       AVENIRS_PORTFOLIO_HMAC_SECRET: ${AVENIRS_PORTFOLIO_HMAC_SECRET:?AVENIRS_PORTFOLIO_HMAC_SECRET missing from .secrets.env}
       # /apim routes with fixed tokens: local machines only (true in .env.example).
       AVENIRS_APISIX_MOCK_ENABLED: ${AVENIRS_APISIX_MOCK_ENABLED:-false}
-    volumes:
-      # Merged OpenAPI specification written by avenirs-openapi-merge.
-      - api-specs:/usr/local/apisix/api-specs:ro
     ports:
       - "80:9080"
       - "443:9443"
-
-volumes:
-  api-specs: {}

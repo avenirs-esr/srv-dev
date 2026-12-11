@@ -195,24 +195,9 @@ services:
     depends_on:
       - avenirs-portfolio-api
 
-  avenirs-openapi-merge:
-    image: node:18
-    container_name: avenirs-openapi-merge
-    restart: "no"
-    mem_limit: 512m
-    depends_on:
-      - avenirs-portfolio-api
-      - avenirs-portfolio-back-office
-    volumes:
-      - ./scripts:/work/scripts:ro
-      - api-specs:/api-specs
-    entrypoint: ["bash", "-lc", "apt-get update && apt-get install -y jq && API_SPECS_DIR=/api-specs bash /work/scripts/merge-openapi-specs.sh"]
-
-
 volumes:
   # Volume nommé en dur : il existait avant ce compose, créé par l'ancien bootstrap.
   srv-dev_file-storage:
     name: srv-dev_file-storage
   back-office-file-storage: {}
-  api-specs: {}
   
