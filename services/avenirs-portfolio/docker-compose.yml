@@ -53,6 +53,8 @@ services:
       STATISTICS_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       rome.4.competence.client.id: ${SEC_AVENIRS_PORTFOLIO_API_ROME_4_CLIENT_ID:-}
       rome.4.competence.client.secret: ${SEC_AVENIRS_PORTFOLIO_API_ROME_4_CLIENT_SECRET:-}
+      # Migrations Liquibase appliquées par le service à son démarrage (désactivable par serveur).
+      SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED:-true}
     mem_limit: ${AVENIRS_PORTFOLIO_API_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -81,6 +83,8 @@ services:
       # Secrets (.secrets.env)
       DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
       AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      # Migrations Liquibase appliquées par le service à son démarrage (désactivable par serveur).
+      SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED:-true}
     mem_limit: ${AVENIRS_PORTFOLIO_BACK_OFFICE_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     volumes:
@@ -110,6 +114,8 @@ services:
       # Secrets (.secrets.env)
       DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
       AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      # Migrations Liquibase appliquées par le service à son démarrage (désactivable par serveur).
+      SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED:-true}
     mem_limit: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -133,6 +139,8 @@ services:
       # Secrets (.secrets.env)
       DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
       AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      # Migrations Liquibase appliquées par le service à son démarrage (désactivable par serveur).
+      SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED:-true}
     mem_limit: ${AVENIRS_PORTFOLIO_STATISTICS_MEM_LIMIT:-1536m}
     mem_reservation: 512m
     depends_on:
@@ -165,6 +173,8 @@ services:
       INTEROPERABILITY_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       STATISTICS_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       OIDC_CLIENT_SECRET: ${SEC_APISIX_OIDC_CLIENT_SECRET}
+      # Migrations Liquibase appliquées par le service à son démarrage (désactivable par serveur).
+      SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED:-true}
     # Magasin de certificats de srv-dev (certificat d'APISIX, entrée du CAS local).
     volumes:
       - ./certs/cacerts:/opt/java/openjdk/lib/security/cacerts:ro
