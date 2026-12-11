@@ -31,8 +31,7 @@
     "db:clean": "node scripts/srv-dev.mjs db:clean",
     "db:reset": "node scripts/srv-dev.mjs db:reset",
     "storage:reset": "node scripts/srv-dev.mjs storage:reset",
-    "sh": "node scripts/srv-dev.mjs sh",
-    "apisix:routes": "node scripts/apisix-routes.mjs"
+    "sh": "node scripts/srv-dev.mjs sh"
   },
   "repository": {
     "type": "git",

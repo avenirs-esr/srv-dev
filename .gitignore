@@ -12,8 +12,6 @@ envvars
 *.no-git.*
 *.nogit.*
 *.generated.*
-services/cas/.gradle/
-services/cas/build/
 **/.idea
 
 # Files with secrets

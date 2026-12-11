@@ -15,7 +15,7 @@ include:
       - .env
       - .secrets.env
 
-  # Single entry point (ports 80/443): APISIX standalone, routes in services/apisix/apisix.yaml.
+  # Single entry point (ports 80/443): APISIX standalone, image of avenirs-gateway.
   - path: ./services/apisix/docker-compose.yml
     env_file:
       - .env

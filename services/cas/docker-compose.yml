@@ -1,4 +1,4 @@
-# CAS, from the image published by the CI of srv-dev (.github/workflows/cas-image.yaml).
+# CAS, from the image of github.com/avenirs-esr/avenirs-cas.
 # Server-specific values (public name, FER federation) and secrets come from .secrets.env,
 # with the AVENIRS_CAS_SERVER_NAME / AVENIRS_CAS_ENV_LABEL fallback written in .env by the bootstrap.
 # Local build of a change: docker build -t ghcr.io/avenirs-esr/avenirs-cas:local services/cas
@@ -50,7 +50,7 @@ services:
     environment:
       <<: *cas-saml
       AVENIRS_CAS_SERVER_NAME: ${AVENIRS_CAS_SERVER_NAME:-https://localhost}
-      # FER federation (qualif by default, see README-SAML.md).
+      # FER federation (qualif by default, see README-SAML.md of avenirs-cas).
       AVENIRS_CAS_FER_WAYF_URL: ${AVENIRS_CAS_FER_WAYF_URL:-https://discovery.renater.fr/qualif}
       AVENIRS_CAS_FER_MDQ_URL: ${AVENIRS_CAS_FER_MDQ_URL:-https://mdq.federation.renater.fr/qualif}
       AVENIRS_CAS_FER_BOOTSTRAP_IDP_ENTITY_ID_ENCODED: ${AVENIRS_CAS_FER_BOOTSTRAP_IDP_ENTITY_ID_ENCODED:-https%3A%2F%2Fidp-connect.renater.fr%2Fidp%2Fshibboleth}
