@@ -55,6 +55,15 @@ set_rotating_env_value () {
 # Network check
 check_network
 
+# .env file generation: rewritten from scratch with --overwrite, otherwise completed.
+if [ "$OVERWRITE" = "true" ]; then
+  : > "$AVENIRS_PORTFOLIO_ENV_FILE"
+elif [ -f "$AVENIRS_PORTFOLIO_ENV_FILE" ]; then
+  # Jasypt is not used anymore: its password is removed from the existing .env files.
+  grep -Ev "^[[:space:]]*JASYPT_ENCRYPTOR_PASSWORD=" "$AVENIRS_PORTFOLIO_ENV_FILE" > "${AVENIRS_PORTFOLIO_ENV_FILE}.tmp"
+  mv "${AVENIRS_PORTFOLIO_ENV_FILE}.tmp" "$AVENIRS_PORTFOLIO_ENV_FILE"
+fi
+
 # HMAC secret, regenerated on every deployment and shared by all backend micro-services
 # (api, back-office, interoperability, statistics, security) for internal signed-header authentication.
 AVENIRS_PORTFOLIO_HMAC_SECRET=$(openssl rand -base64 32)
@@ -62,9 +71,6 @@ set_rotating_env_value "AVENIRS_PORTFOLIO_HMAC_SECRET" "$AVENIRS_PORTFOLIO_HMAC_
 # Also propagated to .secrets.env so the APISIX init container (avenirs-access-control-mock
 # plugin) can sign the mocked security context with the same secret.
 set_rotating_env_value "AVENIRS_PORTFOLIO_HMAC_SECRET" "$AVENIRS_PORTFOLIO_HMAC_SECRET" "$AVENIRS_PORTFOLIO_SCRIPT_DIR/../../../.secrets.env"
-
-# .env file generation
-write_env_file "JASYPT_ENCRYPTOR_PASSWORD" "$JASYPT_ENCRYPTOR_PASSWORD" ">" "$AVENIRS_PORTFOLIO_ENV_FILE"
 
 # Secrets of the micro-services, from .secrets.env: database passwords and API keys.
 # Copied to .env on every run, so that a value changed in .secrets.env is applied.

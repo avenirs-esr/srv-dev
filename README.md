@@ -11,7 +11,9 @@ and Linux. The machine only needs:
 - Git,
 - Docker with Compose v2 (Docker Desktop on Windows and macOS),
 - Node.js >= 18 (only to run `npm run ...`),
-- the `JASYPT_ENCRYPTOR_PASSWORD` environment variable (jasypt is used for the bootstrapping stage).
+- the `.secrets.env` file (Vaultwarden, see `.secrets.env.example`).
+
+The `JASYPT_ENCRYPTOR_PASSWORD` environment variable is not needed anymore.
 
 Bash, sed, openssl, Java or psql are **not** needed on the machine: the bootstrap
 scripts run in a tools container (`tools/Dockerfile`, `compose.tools.yaml`), started by

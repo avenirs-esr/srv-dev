@@ -114,7 +114,7 @@ function tools(script, { allowFailure = false } = {}) {
     toolsBuilt = true;
   }
   return docker(
-    [...TOOLS_COMPOSE, 'run', '--rm', '-e', 'JASYPT_ENCRYPTOR_PASSWORD', 'tools', 'bash', '-c', script],
+    [...TOOLS_COMPOSE, 'run', '--rm', 'tools', 'bash', '-c', script],
     { allowFailure },
   );
 }
@@ -223,7 +223,7 @@ const commands = {
     if (args.length) return tools(args.join(' '));
     toolsEnv();
     docker([...TOOLS_COMPOSE, 'build', '--quiet', 'tools']);
-    return docker([...TOOLS_COMPOSE, 'run', '--rm', '-e', 'JASYPT_ENCRYPTOR_PASSWORD', 'tools', 'bash']);
+    return docker([...TOOLS_COMPOSE, 'run', '--rm', 'tools', 'bash']);
   },
 };
 

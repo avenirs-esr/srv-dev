@@ -21,7 +21,6 @@ services:
       - BACK_OFFICE_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - INTEROPERABILITY_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - STATISTICS_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_API_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -49,7 +48,6 @@ services:
       # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
       - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
       - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_BACK_OFFICE_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     volumes:
@@ -78,7 +76,6 @@ services:
       # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
       - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
       - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -101,7 +98,6 @@ services:
       # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
       - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
       - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     mem_limit: ${AVENIRS_PORTFOLIO_STATISTICS_MEM_LIMIT:-1536m}
     mem_reservation: 512m
     depends_on:
@@ -130,7 +126,6 @@ services:
       - INTEROPERABILITY_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - STATISTICS_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       - OIDC_CLIENT_SECRET=${SEC_APISIX_OIDC_CLIENT_SECRET}
-      - JASYPT_ENCRYPTOR_PASSWORD=${JASYPT_ENCRYPTOR_PASSWORD}
     # Magasin de certificats de srv-dev (certificat du CAS local).
     volumes:
       - ./avenirs-portfolio-overlay/avenirs-portfolio-security/opt/java/openjdk/lib/security/cacerts:/opt/java/openjdk/lib/security/cacerts:ro
