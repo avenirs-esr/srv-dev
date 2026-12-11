@@ -2,14 +2,16 @@
 # Bases des micro-services du portfolio : un rôle et une base par service.
 #
 # L'image postgres lance ce script au premier démarrage (dossier de données vide), depuis
-# /docker-entrypoint-initdb.d. srv-dev le relance pour un service (npm run db:init / db:clean) :
+# /docker-entrypoint-initdb.d. On le relance sur une stack démarrée (voir le README de srv-dev :
+# docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh ...) :
 #   10-avenirs-databases.sh                   crée les rôles et bases absents, pour tous les services
 #   10-avenirs-databases.sh create <service>  idem pour un service
 #   10-avenirs-databases.sh drop <service>    supprime la base et les rôles d'un service
 #
 # Les mots de passe sont lus dans l'environnement du conteneur (AVENIRS_*_DB_PASSWORD, voir
 # services/postgresql/docker-compose.yml, alimentés par .secrets.env). Le mot de passe d'un
-# rôle qui existe déjà n'est pas modifié.
+# rôle qui existe déjà n'est pas modifié ; ses droits sont ramenés à ceux d'un simple
+# propriétaire de base (ni SUPERUSER, ni CREATEROLE), y compris sur un serveur existant.
 
 # service       base                          rôle de connexion            rôle groupe                       schéma  variable du mot de passe
 AVENIRS_DATABASES="
@@ -34,11 +36,15 @@ avenirs_create() { # service base rôle groupe schéma variable
   # Le mot de passe est lu par psql (\getenv), il n'apparaît pas dans les arguments.
   avenirs_psql -v db="$db" -v owner="$owner" -v grp="$group" -v schema="$schema" -v pwvar="$password_var" <<'SQL'
 \getenv pw :pwvar
-SELECT format('CREATE ROLE %I SUPERUSER', :'grp')
+SELECT format('CREATE ROLE %I NOLOGIN', :'grp')
   WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'grp') \gexec
-SELECT format('CREATE ROLE %I PASSWORD %L NOSUPERUSER CREATEDB CREATEROLE INHERIT LOGIN', :'owner', :'pw')
+SELECT format('CREATE ROLE %I PASSWORD %L INHERIT LOGIN', :'owner', :'pw')
   WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'owner') \gexec
 \unset pw
+-- No superuser right, even through SET ROLE: each service only owns its database. Applied
+-- to existing roles too (created SUPERUSER / CREATEROLE by the former scripts).
+SELECT format('ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE NOLOGIN', :'grp') \gexec
+SELECT format('ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE', :'owner') \gexec
 SELECT format('GRANT %I TO %I', :'grp', :'owner')
   WHERE NOT pg_has_role(:'owner', :'grp', 'MEMBER') \gexec
 SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'owner')
