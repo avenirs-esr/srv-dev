@@ -1,7 +1,7 @@
 services:
 
   avenirs-valkey:
-    image: valkey/valkey:${VALKEY_VERSION}
+    image: valkey/valkey:${VALKEY_VERSION:-latest}
     container_name: avenirs-valkey
     restart: always
     mem_limit: 512m

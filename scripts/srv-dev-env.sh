@@ -47,9 +47,7 @@ AVENIRS_PORTFOLIO_BACK_OFFICE_CONTAINER_PORT=10008
 #   local -> the filesystem of the api container, no object storage at all
 AVENIRS_PORTFOLIO_STORAGE_BACKEND="${AVENIRS_PORTFOLIO_STORAGE_BACKEND:-minio}"
 AVENIRS_MINIO_CONTAINER_NAME="${AVENIRS_CONTAINER_PREFIX}minio"
-AVENIRS_MINIO_INIT_CONTAINER_NAME="${AVENIRS_CONTAINER_PREFIX}minio-init"
-AVENIRS_MINIO_CONTAINER_PORT=9100
-AVENIRS_MINIO_CONSOLE_PORT=9101
+# Local MinIO: same values as services/minio/docker-compose.yml (used by the portfolio bootstrap).
 AVENIRS_MINIO_ROOT_USER=avenirs
 AVENIRS_MINIO_ROOT_PASSWORD=avenirs-minio-password
 AVENIRS_MINIO_BUCKET=avenirs-portfolio
@@ -67,20 +65,11 @@ export NGINX_VERSION_DEFAULT="alpine"
 
 # Databases & Stores
 export ETCD_VERSION_DEFAULT="3.5"
-export POSTGRES_VERSION_DEFAULT="17"
 export REDIS_VERSION_DEFAULT="7.0-alpine"
-export VALKEY_VERSION_DEFAULT="latest"
-# MinIO ne publie plus d'images (Docker Hub et quay.io) ni d'anciens binaires depuis fin 2025 :
-# on utilise les builds communautaires de Pigsty (pgsty/minio, pgsty/mc), identiques à l'usage.
-export MINIO_VERSION_DEFAULT="RELEASE.2026-08-04T00-00-00Z"
-export MINIO_MC_VERSION_DEFAULT="RELEASE.2026-11-12T00-00-00Z"
+# Postgres, Valkey, MinIO and OpenSearch: versions in their docker-compose.yml.
 
 # Identity & Security
 export CAS_BASE_IMAGE_DEFAULT="eclipse-temurin:11-jdk-alpine"
-
-# Messaging & Search
-export OPENSEARCH_VERSION_DEFAULT="latest"
-export OPENSEARCH_DASHBOARDS_VERSION_DEFAULT="latest"
 
 # Apisix & Gateway
 export APISIX_VERSION_DEFAULT="3.6.0-debian"

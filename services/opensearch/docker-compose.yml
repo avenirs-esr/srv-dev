@@ -7,8 +7,8 @@ x-logging: &default-logging
 services:
 
   avenirs-opensearch:
-    image: opensearchproject/opensearch:${OPENSEARCH_VERSION}
-    container_name: ${AVENIRS_OPENSEARCH_CONTAINER_NAME}
+    image: opensearchproject/opensearch:${OPENSEARCH_VERSION:-latest}
+    container_name: avenirs-opensearch
     restart: always
     environment:
       - cluster.name=opensearch-cluster
@@ -32,7 +32,7 @@ services:
         soft: 65536
         hard: 65536
     ports:
-      - "${AVENIRS_OPENSEARCH_CONTAINER_PORT}:9200"
+      - "9200:9200"
     volumes:
       - srv-dev_opensearch-data:/usr/share/opensearch/data
     networks:
@@ -40,14 +40,14 @@ services:
     logging: *default-logging
 
   avenirs-opensearch-dashboards:
-    image: opensearchproject/opensearch-dashboards:${OPENSEARCH_DASHBOARDS_VERSION}
-    container_name: ${AVENIRS_OPENSEARCH_DASHBOARDS_CONTAINER_NAME}
+    image: opensearchproject/opensearch-dashboards:${OPENSEARCH_DASHBOARDS_VERSION:-latest}
+    container_name: avenirs-opensearch-dashboards
     restart: always
     mem_limit: 512m
     ports:
-      - ${AVENIRS_OPENSEARCH_DASHBOARDS_CONTAINER_PORT}:5601
+      - "5601:5601"
     environment:
-      - 'OPENSEARCH_HOSTS=["http://${AVENIRS_OPENSEARCH_CONTAINER_NAME}:9200"]'
+      - 'OPENSEARCH_HOSTS=["http://avenirs-opensearch:9200"]'
       - "DISABLE_SECURITY_DASHBOARDS_PLUGIN=true"
     depends_on:
       - avenirs-opensearch

@@ -83,11 +83,7 @@ function generate_env_file() {
     # 2. Databases & Stores
     local databases=(
         "ETCD"
-        "POSTGRES"
         "REDIS"
-        "VALKEY"
-        "MINIO"
-        "MINIO_MC"
     )
     write_section "Databases & Stores" "${databases[@]}"
 
@@ -98,11 +94,6 @@ function generate_env_file() {
     write_section "Identity & Security" "${identity[@]}"
 
     # 4. Messaging & Search
-    local messaging=(
-        "OPENSEARCH"
-        "OPENSEARCH_DASHBOARDS"
-    )
-    write_section "Messaging & Search" "${messaging[@]}"
 
     # 5. Apisix & Gateway
     local apisix=(
