@@ -12,14 +12,14 @@ envvars
 *.no-git.*
 *.nogit.*
 *.generated.*
-**/avenirs-cas-overlay/.gradle/
+services/cas/.gradle/
+services/cas/build/
 **/.idea
 
 # Files with secrets
 **/apisix_conf/config.yaml
 **/dashboard_conf/conf.yaml
 .secrets.env
-cas.properties
 apim-4000.json
 
 out/

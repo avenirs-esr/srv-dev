@@ -10,10 +10,10 @@ include:
       # Secrets lus directement (mots de passe des bases).
       - .secrets.env
 
-  - path: ./services/cas/cas-overlay-template/docker-compose.yml
+  - path: ./services/cas/docker-compose.yml
     env_file:
       - .env
-      - ./services/cas/cas-overlay-template/.env
+      - .secrets.env
 
   # Single entry point (ports 80/443): APISIX standalone, routes in services/apisix/apisix.yaml.
   - path: ./services/apisix/docker-compose.yml

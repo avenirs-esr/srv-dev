@@ -22,8 +22,6 @@
     "reset": "node scripts/srv-dev.mjs reset",
     "deploy-dev": "node scripts/srv-dev.mjs deploy-dev",
     "ls-containers": "node scripts/srv-dev.mjs ls-containers",
-    "sync-modules": "node scripts/srv-dev.mjs sync-modules",
-    "sync": "git pull --recurse-submodules && git submodule update --remote --recursive && npm run sync-modules",
     "api:restart": "docker compose pull avenirs-portfolio-api && docker compose up -d avenirs-portfolio-api && docker logs --follow avenirs-portfolio-api",
     "back-office:restart": "docker compose pull avenirs-portfolio-back-office && docker compose up -d avenirs-portfolio-back-office && docker logs --follow avenirs-portfolio-back-office",
     "interoperability:restart": "docker compose pull avenirs-portfolio-interoperability && docker compose up -d avenirs-portfolio-interoperability && docker logs --follow avenirs-portfolio-interoperability",

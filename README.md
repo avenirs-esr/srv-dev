@@ -3,7 +3,7 @@ The repository can be used to install the services and all the development envir
 
 It is based on bash scripts for bootstraping and cleaning and a main docker compose file that includes a docker compose file for each service to deploy.
 The main bootstrap script will invoque the bootstrap script for each service. A service bootstrap script may create the docker volumes on file system, 
-check the branch (if a git submodule), and create a .env file to propagate the settings.
+and create a .env file to propagate the settings.
 
 ## Prerequisites
 Works the same on Windows (PowerShell, cmd or Git Bash), macOS (Apple Silicon or Intel)
@@ -22,7 +22,7 @@ scripts run in a tools container (`tools/Dockerfile`, `compose.tools.yaml`), sta
 Maven is not needed either: the services apply their Liquibase migrations at startup.
 
 **Windows:** clone with LF line endings, the scripts are read by Linux containers.
-`.gitattributes` enforces it for srv-dev itself; for the submodules, set it once before cloning:
+`.gitattributes` enforces it for srv-dev; for the other repositories, set it once before cloning:
 <pre>
 git config --global core.autocrlf input
 </pre>
@@ -54,23 +54,11 @@ Technical architecture experimentation
     │   ├── plugins                         Lua of the gateway plugins
     │   └── certs                           Self-signed certificate (dev)
     │
-    ├── cas
-    │   ├── avenirs-cas-overlay     git submodule: https://github.com/apereo/cas-overlay-template.git 
-    │   │   ├── build.gradle
-    │   │   ├── docker-compose.yml
-    │   │   ├── Dockerfile
-    │   │   ├── entrypoint.sh
-    │   │   └── etc
-    │   │       └── cas
-    │   │           ├── config
-    │   │           │   ├── cas.properties
-    │   │           │   └── log4j2.xml
-    │   │           ├── services
-    │   │           │   ├── all-1649925263.json
-    │   │           │   └── apim-4000.json
-    │   │           └── thekeystore
-    │   ├── cas-overlay-template
-    │   └── scripts
+    ├── cas                                 CAS image (ghcr.io/avenirs-esr/avenirs-cas), built by the CI
+    │   ├── Dockerfile, build.gradle, gradle…  Apereo CAS overlay (cas-overlay-template 8.0, vendored)
+    │   ├── src                             FER/SAML code
+    │   ├── etc/cas                         Config (environment variables), registered services
+    │   └── docker-compose.yml              CAS and the generation of its SAML keystore
 </pre>
 
 ## Scripts
@@ -81,14 +69,14 @@ The services' scripts can be executed via the main ones: srv-dev-bootstrap or sr
 # Installation
 
 <pre>
-git clone git@github.com:avenirs-esr/srv-dev.git --recurse
+git clone git@github.com:avenirs-esr/srv-dev.git
 cd srv-dev/
 npm i
 npm run deploy
 </pre>
 
 This instructions will :
-1. Download the project and all its  submodules (--recurse option).
+1. Download the project (srv-dev has no submodule anymore: every service is an image).
 2. Run the bootstratp scripts (the main one and the ones associated to each service).
 3. Download / generate the docker images.
 4. Run the containers associated to each service (via docker-compose).
@@ -100,8 +88,6 @@ Available npm scripts :
 - npm run reset: resets all the services as if they were just installed
 - npm run deploy-dev: idem as deploy without detaching the containers
 - npm run sh: opens a shell in the tools container (`npm run sh -- "bash scripts/..."` runs one command)
-- npm run sync-modules: synchronize the submodules and set the head to the master or main branch (handles detached head)
-- npm run sync: synchronizes everythind (without detached head)
 
 
 

@@ -1,0 +1,24 @@
+name: CAS image
+
+# Builds the CAS image (services/cas) and publishes it as ghcr.io/avenirs-esr/avenirs-cas
+# (tags: branch, git tag, sha-<commit>; linux/amd64 and linux/arm64).
+# On a pull request the image is only built, to validate it.
+on:
+  push:
+    branches: [ develop ]
+    tags: [ '*' ]
+    paths: [ 'services/cas/**', '.github/workflows/cas-image.yaml' ]
+  pull_request:
+    paths: [ 'services/cas/**', '.github/workflows/cas-image.yaml' ]
+  workflow_dispatch:
+
+jobs:
+  cas-image:
+    uses: avenirs-esr/avenirs-workflows/.github/workflows/docker-image-workflow.yaml@main
+    with:
+      image_name: avenirs-cas
+      context: services/cas
+      dockerfile: services/cas/Dockerfile
+    permissions:
+      contents: read
+      packages: write

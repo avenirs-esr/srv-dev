@@ -147,21 +147,29 @@ function dbService(name) {
   return name;
 }
 
+// Lance la stack. Les images publiées sont d'abord retirées du registre : sans ça, compose
+// garde l'image déjà présente et un tag mobile (develop) ne suit pas les nouvelles versions.
+// Une image construite en local (tag absent du registre) est gardée telle quelle.
+const up = (detach = true) => {
+  docker(['compose', 'pull', '--ignore-buildable', '--ignore-pull-failures', '--quiet']);
+  docker(['compose', 'up', '--build', ...(detach ? ['-d'] : [])]);
+};
+
 const commands = {
   // Déploiement complet : clean (en gardant les overlays), bootstrap, puis lancement.
   deploy: () => {
     tools(`${CHECK} && ${CLEAN} -keep-overlay && ${BOOTSTRAP}`);
-    docker(['compose', 'up', '--build', '-d']);
+    up();
   },
   'deploy:overwrite': () => {
     tools(`${CHECK} && ${CLEAN} && ${BOOTSTRAP} -overwrite`);
-    docker(['compose', 'up', '--build', '-d']);
+    up();
   },
   // Comme deploy mais au premier plan, avec les logs.
   'deploy-dev': () => {
     commands.clean();
     tools(BOOTSTRAP);
-    docker(['compose', 'up', '--build']);
+    up(false);
   },
   clean: () => {
     down();
@@ -179,7 +187,7 @@ const commands = {
   reset: () => {
     commands.purge();
     tools(BOOTSTRAP);
-    docker(['compose', 'up', '--build', '-d']);
+    up();
   },
   'ls-containers': () =>
     docker(['ps', '--format', 'table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}']),
@@ -209,13 +217,6 @@ const commands = {
   },
   'storage:reset': () => tools('bash services/avenirs-portfolio/scripts/reset-storage-volume.sh'),
 
-  // Place chaque sous-module sur la branche de .gitmodules et la met à jour.
-  // git exécute ce script avec son propre sh (fourni aussi par Git for Windows).
-  'sync-modules': () =>
-    run('git', ['submodule', 'foreach', '--recursive',
-      'branch=$(git config -f "$toplevel/.gitmodules" "submodule.$name.branch" || echo master); ' +
-      'echo "Switching $name to branch $branch"; ' +
-      'git checkout "$branch" || git checkout -b "$branch" "origin/$branch"; git pull origin "$branch"']),
 
   // Lance une commande bash quelconque dans le conteneur d'outils :
   // npm run sh -- "bash scripts/migrate-storage-to-s3.sh"   (sans argument : shell interactif)

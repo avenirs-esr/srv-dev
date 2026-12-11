@@ -13,15 +13,15 @@ CAS délègue l'authentification aux IdP de la Fédération Éducation-Recherche
 
 ## Fichiers
 
-- `avenirs-cas-overlay/etc/cas/config/cas.properties.template` — toute la configuration (`cas.authn.pac4j.saml[0].*`, `avenirs.cas.saml-fer-wayf.*`, `avenirs.cas.saml-fer-mdq.*`)
-- `avenirs-cas-overlay/src/main/java/fr/avenirsesr/cas/saml/fer/` — code Java (webflow custom + résolution MDQ)
-- `avenirs-cas-overlay/src/main/resources/fer/renater-metadata-query-signing-cert.pem` — certificat public RENATER utilisé pour vérifier les réponses MDQ
+- `etc/cas/config/cas.properties` — toute la configuration (`cas.authn.pac4j.saml[0].*`, `avenirs.cas.saml-fer-wayf.*`, `avenirs.cas.saml-fer-mdq.*`)
+- `src/main/java/fr/avenirsesr/cas/saml/fer/` — code Java (webflow custom + résolution MDQ)
+- `src/main/resources/fer/renater-metadata-query-signing-cert.pem` — certificat public RENATER utilisé pour vérifier les réponses MDQ
 
 ## Configuration requise
 
 | Propriété | Rôle |
 |---|---|
-| `cas.authn.pac4j.saml[0].keystore-path` / `keystore-password` / `private-key-password` | Identité SP de CAS (clé/certificat). Généré par `scripts/cas-saml-init.sh`. |
+| `cas.authn.pac4j.saml[0].keystore-path` / `keystore-password` / `private-key-password` | Identité SP de CAS (clé/certificat). Généré au premier démarrage par le service `cas-saml-init` (docker-compose.yml), dans le volume `cas_saml_<env>`. |
 | `cas.authn.pac4j.saml[0].service-provider-entity-id` | entityID de notre SP, à faire enregistrer auprès de chaque IdP/fédération. |
 | `cas.authn.pac4j.saml[0].metadata.identity-provider-metadata-path` | Bootstrap uniquement (une entité MDQ arbitraire, sert juste à initialiser CAS au démarrage) — **pas** utilisé pour l'authentification réelle. |
 | `avenirs.cas.saml-fer-wayf.url` | URL du WAYF de la fédération ciblée (`/test`, `/qualif`, `/fer` selon l'environnement). |

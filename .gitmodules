@@ -1,4 +1,0 @@
-[submodule "services/cas/cas-overlay-template"]
-	path = services/cas/cas-overlay-template
-	url = https://github.com/apereo/cas-overlay-template.git
-        branch = master

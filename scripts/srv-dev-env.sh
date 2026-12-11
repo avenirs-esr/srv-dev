@@ -15,7 +15,6 @@ SRV_DEV_ENV_FILE=$SRV_DEV_SCRIPT_DIR/../.env
 # global
 AVENIRS_NETWORK=avenirs-network
 AVENIRS_CONTAINER_PREFIX=avenirs-
-AVENIRS_CAS_CONTAINER_NAME="${AVENIRS_CONTAINER_PREFIX}cas"
 AVENIRS_WS_CONTAINER_PORT=8033
 AVENIRS_PORTFOLIO_CONTAINER_PREFIX="avenirs-portfolio-"
 AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME="${AVENIRS_CONTAINER_PREFIX}pgsql-primary"
@@ -60,8 +59,7 @@ export NGINX_VERSION_DEFAULT="alpine"
 export REDIS_VERSION_DEFAULT="7.0-alpine"
 # Postgres, Valkey, MinIO and OpenSearch: versions in their docker-compose.yml.
 
-# Identity & Security
-export CAS_BASE_IMAGE_DEFAULT="eclipse-temurin:11-jdk-alpine"
+# Identity & Security: CAS image in services/cas/docker-compose.yml.
 
 # Gateway: APISIX version in services/apisix/docker-compose.yml.
 

@@ -47,6 +47,19 @@ function generate_env_file() {
     else
         echo "COMPOSE_PROFILES=" >> "$target_file"
     fi
+    # Public name of CAS and label of its SAML volume, deduced from the server name.
+    # AVENIRS_CAS_SERVER_NAME / AVENIRS_CAS_ENV_LABEL in .secrets.env take precedence.
+    local fqdn=${HOST_FQDN:-$(hostname -f 2>/dev/null || hostname)}
+    local cas_label=local cas_name=https://localhost
+    case "$fqdn" in
+        *srv-dev*.recia.net) cas_label=dev; cas_name=https://dev.avenirs-esr.fr ;;
+        *srv-qualif*.recia.net) cas_label=qualif; cas_name=https://qualif.avenirs-esr.fr ;;
+        *srv-recette*.recia.net) cas_label=recette; cas_name=https://recette.avenirs-esr.fr ;;
+        *srv-preprod*.recia.net) cas_label=preprod; cas_name=https://preprod.avenirs-esr.fr ;;
+        *.recia.net) cas_label=$fqdn; cas_name=https://$fqdn ;;
+    esac
+    echo "AVENIRS_CAS_SERVER_NAME=$cas_name" >> "$target_file"
+    echo "AVENIRS_CAS_ENV_LABEL=$cas_label" >> "$target_file"
     echo "" >> "$target_file"
 
     function write_section() {
@@ -57,13 +70,8 @@ function generate_env_file() {
         echo "# --- $section_name ---" >> "$target_file"
         
         for tech in "${techs[@]}"; do
-            if [ "$tech" == "CAS_BASE_IMAGE" ]; then
-                local env_var_name="BASE_IMAGE"
-                local default_var_name="CAS_BASE_IMAGE_DEFAULT"
-            else
-                local env_var_name="${tech}_VERSION"
-                local default_var_name="${tech}_VERSION_DEFAULT"
-            fi
+            local env_var_name="${tech}_VERSION"
+            local default_var_name="${tech}_VERSION_DEFAULT"
 
             local value="${!default_var_name}"
             echo "$env_var_name=${value:-latest}" >> "$target_file"
@@ -85,11 +93,7 @@ function generate_env_file() {
     )
     write_section "Databases & Stores" "${databases[@]}"
 
-    # 3. Identity & Security
-    local identity=(
-        "CAS_BASE_IMAGE"
-    )
-    write_section "Identity & Security" "${identity[@]}"
+    # 3. Identity & Security: CAS image in services/cas/docker-compose.yml.
 
     # 4. Messaging & Search
 
