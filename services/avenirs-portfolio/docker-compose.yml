@@ -1,26 +1,58 @@
+# Configuration des services : tout est ici, aucun fichier de config généré.
+# - valeurs fixes : écrites en dur (noms de conteneurs, URLs entre services) ;
+# - valeurs propres à un serveur : variables du .secrets.env du serveur
+#   (AVENIRS_PUBLIC_HOST, AVENIRS_PORTFOLIO_SEEDER_ENABLED, *_IMAGE_TAG…) ;
+# - secrets : lus dans .secrets.env (voir les include du docker-compose.yml racine) ;
+# - stockage de fichiers : variables du .env généré par le bootstrap à partir de
+#   AVENIRS_PORTFOLIO_STORAGE_BACKEND.
+# Les clés à points (spring.datasource.url…) sont lues telles quelles par Spring.
+
+x-hmac: &hmac
+  # Secret partagé par les 5 services, renouvelé à chaque déploiement par le bootstrap.
+  security.hmac.secret: ${AVENIRS_PORTFOLIO_HMAC_SECRET:?AVENIRS_PORTFOLIO_HMAC_SECRET manque dans .secrets.env, lancer npm run deploy}
+
+x-file-storage: &file-storage
+  file.storage.type: ${AVENIRS_PORTFOLIO_FILE_STORAGE_TYPE:?services/avenirs-portfolio/.env manque, lancer npm run deploy}
+  # MinIO local : valeurs du .env ; S3 en ligne : valeurs de .secrets.env.
+  file.storage.s3.endpoint: ${AVENIRS_PORTFOLIO_S3_ENDPOINT:-${SEC_AVENIRS_PORTFOLIO_API_S3_ENDPOINT:-}}
+  file.storage.s3.region: ${AVENIRS_PORTFOLIO_S3_REGION:-${SEC_AVENIRS_PORTFOLIO_API_S3_REGION:-eu-west-3}}
+  file.storage.s3.bucket: ${AVENIRS_PORTFOLIO_S3_BUCKET:-${SEC_AVENIRS_PORTFOLIO_API_S3_BUCKET:-}}
+  file.storage.s3.access-key: ${AVENIRS_PORTFOLIO_S3_ACCESS_KEY:-${SEC_AVENIRS_PORTFOLIO_API_S3_ACCESS_KEY:-}}
+  file.storage.s3.secret-key: ${AVENIRS_PORTFOLIO_S3_SECRET_KEY:-${SEC_AVENIRS_PORTFOLIO_API_S3_SECRET_KEY:-}}
+  file.storage.s3.path-style-access: ${AVENIRS_PORTFOLIO_S3_PATH_STYLE_ACCESS:-${SEC_AVENIRS_PORTFOLIO_API_S3_PATH_STYLE_ACCESS:-true}}
+
 services:
 
   avenirs-portfolio-api:
-    container_name: ${AVENIRS_PORTFOLIO_API_CONTAINER_NAME}
+    container_name: avenirs-portfolio-api
     # Image publiée par la CI du repo avenirs-portfolio-api : plus de build ici.
     # Version : un tag git (ex. 1.2.0), une branche (develop) ou sha-<commit>.
     image: ghcr.io/avenirs-esr/avenirs-portfolio-api:${AVENIRS_PORTFOLIO_API_IMAGE_TAG:-develop}
     pull_policy: always
     restart: always
     ports:
-      - "${AVENIRS_PORTFOLIO_API_CONTAINER_PORT}:10000"
-    # La config n'est plus copiée dans l'image : le fichier généré par le bootstrap
-    # est passé en variables d'environnement (Spring lit aussi les noms à points).
-    env_file:
-      - ./avenirs-portfolio-overlay/avenirs-portfolio-api/src/main/resources/env.properties
+      - "10001:10000"
     environment:
+      <<: [*hmac, *file-storage]
+      spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_api
+      avenirs.back-office.base-url: http://avenirs-portfolio-back-office:10010/back-office
+      avenirs.interoperability.base-url: http://avenirs-portfolio-interoperability:10020/interoperability
+      avenirs.interoperability.actuator.health: http://avenirs-portfolio-interoperability:10020/actuator/health
+      app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-api
+      security.authentication.filter: hmac
+      logging.level.org.springframework.web: DEBUG
+      logging.level.org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
+      logging.level.org.springframework.security: DEBUG
+      logging.level.org.springframework.security.web.FilterChainProxy: DEBUG
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
-      - SEEDER_ENABLED=${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
-      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
-      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD}
-      - BACK_OFFICE_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - INTEROPERABILITY_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - STATISTICS_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
+      # Secrets (.secrets.env)
+      DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD}
+      BACK_OFFICE_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      INTEROPERABILITY_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      STATISTICS_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      rome.4.competence.client.id: ${SEC_AVENIRS_PORTFOLIO_API_ROME_4_CLIENT_ID:-}
+      rome.4.competence.client.secret: ${SEC_AVENIRS_PORTFOLIO_API_ROME_4_CLIENT_SECRET:-}
     mem_limit: ${AVENIRS_PORTFOLIO_API_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -31,23 +63,25 @@ services:
       - srv-dev_file-storage:/workspace/app/target/storage
 
   avenirs-portfolio-back-office:
-    container_name: ${AVENIRS_PORTFOLIO_BACK_OFFICE_CONTAINER_NAME}
+    container_name: avenirs-portfolio-back-office
 
     # Image publiée par la CI du repo avenirs-portfolio-back-office.
     image: ghcr.io/avenirs-esr/avenirs-portfolio-back-office:${AVENIRS_PORTFOLIO_BACK_OFFICE_IMAGE_TAG:-develop}
     pull_policy: always
     restart: always
     ports:
-      - "${AVENIRS_PORTFOLIO_BACK_OFFICE_CONTAINER_PORT}:10010"
-    env_file:
-      - ./avenirs-portfolio-overlay/avenirs-portfolio-back-office/src/main/resources/env.properties
+      - "10008:10010"
     environment:
+      <<: [*hmac, *file-storage]
+      spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_back_office
+      app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-back-office
+      security.authentication.filter: disabled
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
-      - SEEDER_ENABLED=${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
-      - SEEDER_SOURCE=FAKER
-      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
-      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
-      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
+      SEEDER_SOURCE: FAKER
+      # Secrets (.secrets.env)
+      DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
+      AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
     mem_limit: ${AVENIRS_PORTFOLIO_BACK_OFFICE_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     volumes:
@@ -60,22 +94,24 @@ services:
 
 
   avenirs-portfolio-interoperability:
-    container_name: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_NAME}
+    container_name: avenirs-portfolio-interoperability
 
     # Image publiée par la CI du repo avenirs-portfolio-interoperability.
     image: ghcr.io/avenirs-esr/avenirs-portfolio-interoperability:${AVENIRS_PORTFOLIO_INTEROPERABILITY_IMAGE_TAG:-develop}
     pull_policy: always
     restart: always
     ports:
-      - "${AVENIRS_PORTFOLIO_INTEROPERABILITY_CONTAINER_PORT}:10020"
-    env_file:
-      - ./avenirs-portfolio-overlay/avenirs-portfolio-interoperability/src/main/resources/env.properties
+      - "10009:10020"
     environment:
+      <<: *hmac
+      spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_interoperability
+      app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-interoperability
+      security.authentication.filter: disabled
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
-      - SEEDER_ENABLED=${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
-      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
-      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
-      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
+      # Secrets (.secrets.env)
+      DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
+      AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
     mem_limit: ${AVENIRS_PORTFOLIO_INTEROPERABILITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -84,20 +120,22 @@ services:
       - avenirs-api-network
 
   avenirs-portfolio-statistics:
-    container_name: ${AVENIRS_PORTFOLIO_STATISTICS_CONTAINER_NAME}
+    container_name: avenirs-portfolio-statistics
 
     # Image publiée par la CI du repo avenirs-portfolio-statistics.
     image: ghcr.io/avenirs-esr/avenirs-portfolio-statistics:${AVENIRS_PORTFOLIO_STATISTICS_IMAGE_TAG:-develop}
     pull_policy: always
     restart: always
     ports:
-      - "${AVENIRS_PORTFOLIO_STATISTICS_CONTAINER_PORT}:10030"
-    env_file:
-      - ./avenirs-portfolio-overlay/avenirs-portfolio-statistics/src/main/resources/env.properties
+      - "10010:10030"
     environment:
-      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
-      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
-      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      <<: *hmac
+      spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_statistics
+      app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-statistics
+      security.authentication.filter: api-key-or-hmac
+      # Secrets (.secrets.env)
+      DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
+      AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
     mem_limit: ${AVENIRS_PORTFOLIO_STATISTICS_MEM_LIMIT:-1536m}
     mem_reservation: 512m
     depends_on:
@@ -106,29 +144,30 @@ services:
       - avenirs-api-network
 
   avenirs-portfolio-security:
-    container_name: ${AVENIRS_PORTFOLIO_SECURITY_CONTAINER_NAME}
+    container_name: avenirs-portfolio-security
    
     # Image publiée par la CI du repo avenirs-portfolio-security.
     image: ghcr.io/avenirs-esr/avenirs-portfolio-security:${AVENIRS_PORTFOLIO_SECURITY_IMAGE_TAG:-develop}
     pull_policy: always
     restart: no
     ports:
-      - "${AVENIRS_PORTFOLIO_SECURITY_CONTAINER_PORT}:12000"
-    env_file:
-      - ./avenirs-portfolio-overlay/avenirs-portfolio-security/src/main/resources/env.properties
+      - "10003:12000"
     environment:
+      <<: *hmac
+      spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_access_control
+      app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-security
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
-      - SEEDER_ENABLED=${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
-      # Secrets (.secrets.env, recopiés dans .env par le bootstrap)
-      - DB_PASSWORD=${SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD}
-      - AUTHENTICATION_API_KEY=${SEC_AVENIRS_PORTFOLIO_SECURITY_API_KEY}
-      - BACK_OFFICE_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - INTEROPERABILITY_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - STATISTICS_API_KEY=${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
-      - OIDC_CLIENT_SECRET=${SEC_APISIX_OIDC_CLIENT_SECRET}
+      SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
+      # Secrets (.secrets.env)
+      DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD}
+      AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_SECURITY_API_KEY}
+      BACK_OFFICE_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      INTEROPERABILITY_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      STATISTICS_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      OIDC_CLIENT_SECRET: ${SEC_APISIX_OIDC_CLIENT_SECRET}
     # Magasin de certificats de srv-dev (certificat du CAS local).
     volumes:
-      - ./avenirs-portfolio-overlay/avenirs-portfolio-security/opt/java/openjdk/lib/security/cacerts:/opt/java/openjdk/lib/security/cacerts:ro
+      - ./certs/cacerts:/opt/java/openjdk/lib/security/cacerts:ro
     mem_limit: ${AVENIRS_PORTFOLIO_SECURITY_MEM_LIMIT:-2560m}
     mem_reservation: 512m
     depends_on:
@@ -137,14 +176,14 @@ services:
       - avenirs-api-network
 
   avenirs-cofolio-client:
-    container_name: ${AVENIRS_COFOLIO_CLIENT_CONTAINER_NAME}
+    container_name: avenirs-cofolio-client
    
     # Image publiée par la CI du repo avenirs-cofolio-client.
     image: ghcr.io/avenirs-esr/avenirs-cofolio-client:${AVENIRS_COFOLIO_CLIENT_IMAGE_TAG:-develop}
     pull_policy: always
     restart: always
     ports:
-      - "${AVENIRS_COFOLIO_CLIENT_CONTAINER_PORT}:80"
+      - "10005:80"
     mem_limit: 256m
     depends_on:
       - avenirs-portfolio-api
@@ -152,14 +191,14 @@ services:
       - avenirs-api-network
 
   avenirs-cofolio-backoffice-client:
-    container_name: ${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_CONTAINER_NAME}
+    container_name: avenirs-cofolio-backoffice-client
 
     # Image publiée par la CI du repo avenirs-cofolio-client.
     image: ghcr.io/avenirs-esr/avenirs-cofolio-backoffice-client:${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_IMAGE_TAG:-develop}
     pull_policy: always
     restart: always
     ports:
-      - "${AVENIRS_COFOLIO_BACKOFFICE_CLIENT_CONTAINER_PORT}:80"
+      - "10011:80"
     mem_limit: 256m
     depends_on:
       - avenirs-portfolio-api

@@ -28,6 +28,8 @@ include:
     env_file:
       - .env
       - ./services/avenirs-portfolio/.env
+      # Secrets et réglages propres au serveur, lus directement (plus de recopie).
+      - .secrets.env
 
   - path: ./services/opensearch/docker-compose.yml
     env_file:
