@@ -15,15 +15,11 @@ include:
       - .env
       - ./services/cas/cas-overlay-template/.env
 
-  - path: ./services/apache/docker-compose.yml
+  # Single entry point (ports 80/443): APISIX standalone, routes in services/apisix/apisix.yaml.
+  - path: ./services/apisix/docker-compose.yml
     env_file:
       - .env
-      - ./services/apache/.env
-
-  - path: ./services/apisix/apisix-docker/example/docker-compose.yml
-    env_file:
-      - .env
-      - ./services/apisix/apisix-docker/example/.env
+      - .secrets.env
 
   - path: ./services/avenirs-portfolio/docker-compose.yml
     env_file:

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -euo pipefail
 
-SPECS_DIR="${API_SPECS_DIR:-/usr/local/apache2/htdocs/api-specs}"
+SPECS_DIR="${API_SPECS_DIR:-/api-specs}"
 MERGED_FILE_NAME="openapi-merged.json"
 MERGE_CONFIG_PATH="$SPECS_DIR/openapi-merge.config.json"
 SWAGGER_URLS="http://avenirs-portfolio-api:10000/avenirs-portfolio-api/api-docs http://avenirs-portfolio-back-office:10010/avenirs-portfolio-back-office/api-docs http://avenirs-portfolio-interoperability:10020/avenirs-portfolio-interoperability/api-docs http://avenirs-portfolio-statistics:10030/avenirs-portfolio-statistics/api-docs"

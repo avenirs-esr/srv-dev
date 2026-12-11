@@ -75,14 +75,12 @@ function generate_env_file() {
     local infra_web=(
         "ALPINE"
         "DEBIAN"
-        "HTTPD"
         "NGINX"
     )
     write_section "Infrastructure & Web" "${infra_web[@]}"
 
     # 2. Databases & Stores
     local databases=(
-        "ETCD"
         "REDIS"
     )
     write_section "Databases & Stores" "${databases[@]}"
@@ -95,13 +93,7 @@ function generate_env_file() {
 
     # 4. Messaging & Search
 
-    # 5. Apisix & Gateway
-    local apisix=(
-        "APISIX"
-        "APISIX_DASHBOARD"
-        "OPENRESTY"
-    )
-    write_section "Apisix & Gateway" "${apisix[@]}"
+    # 5. Gateway: APISIX version in services/apisix/docker-compose.yml.
 
 
     # 7. Java / Temurin

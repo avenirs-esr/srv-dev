@@ -156,6 +156,9 @@ services:
       <<: *hmac
       spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_access_control
       app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-security
+      # Appels serveur à serveur vers le CAS (token, introspection, jwks) via APISIX,
+      # dont le certificat est dans certs/cacerts.
+      avenirs.authentication.oidc.provider: avenirs-apisix:9443
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
       SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
       # Secrets (.secrets.env)
@@ -165,7 +168,7 @@ services:
       INTEROPERABILITY_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       STATISTICS_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       OIDC_CLIENT_SECRET: ${SEC_APISIX_OIDC_CLIENT_SECRET}
-    # Magasin de certificats de srv-dev (certificat du CAS local).
+    # Magasin de certificats de srv-dev (certificat d'APISIX, entrée du CAS local).
     volumes:
       - ./certs/cacerts:/opt/java/openjdk/lib/security/cacerts:ro
     mem_limit: ${AVENIRS_PORTFOLIO_SECURITY_MEM_LIMIT:-2560m}
@@ -217,8 +220,8 @@ services:
       - avenirs-api-network
     volumes:
       - ./scripts:/work/scripts:ro
-      - api-specs:/usr/local/apache2/htdocs/api-specs
-    entrypoint: ["bash", "-lc", "apt-get update && apt-get install -y jq && API_SPECS_DIR=/usr/local/apache2/htdocs/api-specs bash /work/scripts/merge-openapi-specs.sh"]
+      - api-specs:/api-specs
+    entrypoint: ["bash", "-lc", "apt-get update && apt-get install -y jq && API_SPECS_DIR=/api-specs bash /work/scripts/merge-openapi-specs.sh"]
 
 networks: 
   avenirs-api-network:
