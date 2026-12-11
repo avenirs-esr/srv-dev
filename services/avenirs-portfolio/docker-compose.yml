@@ -75,7 +75,6 @@ services:
       <<: [*hmac, *file-storage]
       spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_back_office
       app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-back-office
-      security.authentication.filter: disabled
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
       SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
       SEEDER_SOURCE: FAKER
@@ -106,7 +105,6 @@ services:
       <<: *hmac
       spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_interoperability
       app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-interoperability
-      security.authentication.filter: disabled
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
       SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
       # Secrets (.secrets.env)
@@ -132,7 +130,6 @@ services:
       <<: *hmac
       spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_statistics
       app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-statistics
-      security.authentication.filter: api-key-or-hmac
       # Secrets (.secrets.env)
       DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
       AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}

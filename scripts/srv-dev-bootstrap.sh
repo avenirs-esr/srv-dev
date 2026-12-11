@@ -60,6 +60,13 @@ function generate_env_file() {
     esac
     echo "AVENIRS_CAS_SERVER_NAME=$cas_name" >> "$target_file"
     echo "AVENIRS_CAS_ENV_LABEL=$cas_label" >> "$target_file"
+    # /apim routes with fixed tokens (access-control-mock): enabled on a local machine only.
+    # AVENIRS_APISIX_MOCK_ENABLED in .secrets.env takes precedence.
+    if [ "$cas_label" = "local" ]; then
+        echo "AVENIRS_APISIX_MOCK_ENABLED=true" >> "$target_file"
+    else
+        echo "AVENIRS_APISIX_MOCK_ENABLED=false" >> "$target_file"
+    fi
     echo "" >> "$target_file"
 
     function write_section() {
