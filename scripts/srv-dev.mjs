@@ -114,7 +114,7 @@ function tools(script, { allowFailure = false } = {}) {
     toolsBuilt = true;
   }
   return docker(
-    [...TOOLS_COMPOSE, 'run', '--rm', '-e', 'JASYPT_ENCRYPTOR_PASSWORD', 'tools', 'bash', '-c', script],
+    [...TOOLS_COMPOSE, 'run', '--rm', 'tools', 'bash', '-c', script],
     { allowFailure },
   );
 }
@@ -130,33 +130,14 @@ const CHECK = 'bash ./scripts/check-prerequisites.sh -vv';
 const CLEAN = 'bash ./scripts/srv-dev-clean.sh -vv';
 const BOOTSTRAP = 'bash ./scripts/srv-dev-bootstrap.sh -vv';
 
-// Exécute un fichier SQL dans le conteneur Postgres (le psql du poste n'est plus requis).
-function psqlFile(file) {
-  const sql = readFileSync(join(ROOT, file));
-  docker(
-    ['compose', 'exec', '-T', 'postgresql-primary', 'sh', '-c',
-      'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d template1'],
-    { input: sql },
-  );
+// Lance le script d'init de Postgres (services/postgresql/init) dans son conteneur :
+// le psql du poste n'est pas requis.
+function avenirsDatabases(...args) {
+  docker(['compose', 'exec', '-T', 'postgresql-primary',
+    '/docker-entrypoint-initdb.d/10-avenirs-databases.sh', ...args]);
 }
 
-const INIT_DIR = 'services/postgresql/avenirs-postgresql-overlay/init';
 const DB_SERVICES = ['api', 'back-office', 'interoperability', 'statistics', 'security'];
-
-// Crée la base d'un service si elle n'existe pas encore (sans toucher aux données existantes).
-const DB_NAMES = { security: 'avenirs_access_control' };
-
-function ensureDb(name) {
-  const db = DB_NAMES[dbService(name)] ?? `avenirs_${name.replace(/-/g, '_')}`;
-  const exists = docker(
-    ['compose', 'exec', '-T', 'postgresql-primary', 'sh', '-c',
-      `psql -U "$POSTGRES_USER" -d template1 -tAc "SELECT 1 FROM pg_database WHERE datname='${db}'" | grep -q 1`],
-    { allowFailure: true },
-  ) === 0;
-  if (exists) return console.log(`srv-dev: base ${db} déjà présente`);
-  console.log(`srv-dev: base ${db} absente, initialisation`);
-  commands['db:init'](name);
-}
 
 function dbService(name) {
   if (!DB_SERVICES.includes(name)) {
@@ -211,11 +192,21 @@ const commands = {
   'pg:restore': () =>
     docker(['compose', 'run', '--rm', '--no-deps', '--entrypoint', '', 'postgresql-primary', 'pg-restore.sh']),
 
-  // npm run db:clean -- api   /   npm run db:init -- back-office
-  'db:clean': (name) => psqlFile(`${INIT_DIR}/10_avenirs-${dbService(name)}_clean.generated.sql`),
-  'db:init': (name) => psqlFile(`${INIT_DIR}/11_avenirs-${dbService(name)}_init-db.generated.sql`),
-  'db:ensure': (name) => ensureDb(name),
-  'db:ensure-all': () => DB_SERVICES.forEach(ensureDb),
+  // Bases des services, avec le script d'init de Postgres (services/postgresql/init).
+  // npm run db:init               crée les rôles et bases absents (sans toucher aux autres)
+  // npm run db:init -- api        idem pour un service
+  // npm run db:clean -- api       supprime la base et les rôles d'un service
+  // npm run db:reset -- api       base vide, puis redémarrage du service : Liquibase recrée
+  //                               le schéma et les seeders le remplissent
+  'db:init': (name) => (name ? avenirsDatabases('create', dbService(name)) : avenirsDatabases()),
+  'db:clean': (name) => avenirsDatabases('drop', dbService(name)),
+  'db:reset': (name) => {
+    const service = dbService(name);
+    avenirsDatabases('drop', service);
+    avenirsDatabases('create', service);
+    if (service === 'api') commands['storage:reset']();
+    docker(['compose', 'restart', `avenirs-portfolio-${service}`]);
+  },
   'storage:reset': () => tools('bash services/avenirs-portfolio/scripts/reset-storage-volume.sh'),
 
   // Place chaque sous-module sur la branche de .gitmodules et la met à jour.
@@ -232,7 +223,7 @@ const commands = {
     if (args.length) return tools(args.join(' '));
     toolsEnv();
     docker([...TOOLS_COMPOSE, 'build', '--quiet', 'tools']);
-    return docker([...TOOLS_COMPOSE, 'run', '--rm', '-e', 'JASYPT_ENCRYPTOR_PASSWORD', 'tools', 'bash']);
+    return docker([...TOOLS_COMPOSE, 'run', '--rm', 'tools', 'bash']);
   },
 };
 

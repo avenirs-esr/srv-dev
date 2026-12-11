@@ -7,7 +7,8 @@ include:
   - path: ./services/postgresql/docker-compose.yml
     env_file:
       - .env
-      - ./services/postgresql/.env
+      # Secrets lus directement (mots de passe des bases).
+      - .secrets.env
 
   - path: ./services/cas/cas-overlay-template/docker-compose.yml
     env_file:
@@ -28,18 +29,18 @@ include:
     env_file:
       - .env
       - ./services/avenirs-portfolio/.env
+      # Secrets et réglages propres au serveur, lus directement (plus de recopie).
+      - .secrets.env
 
   - path: ./services/opensearch/docker-compose.yml
     env_file:
       - .env
-      - ./services/opensearch/.env
 
   - path: ./services/valkey/docker-compose.yml
     env_file:
       - .env
-      - ./services/valkey/.env
 
   - path: ./services/minio/docker-compose.yml
     env_file:
       - .env
-      - ./services/minio/.env
+
