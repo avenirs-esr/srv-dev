@@ -1,137 +1,27 @@
 #!/usr/bin/env node
-// Lanceur de srv-dev, identique sous Windows (PowerShell, cmd, Git Bash), macOS et Linux.
-//
-// Les scripts bash du bootstrap ne tournent plus sur le poste mais dans le conteneur
-// d'outils (tools/Dockerfile) : le poste n'a besoin que de Docker et de Node.
-// Toutes les commandes passent par spawn avec des arguments séparés, sans shell
-// intermédiaire, pour ne dépendre ni des guillemets ni de la version du shell.
+// Commandes de srv-dev sur les bases des services, identiques sous Windows, macOS et Linux.
+// Tout passe par docker compose, sans shell intermédiaire. Le déploiement lui-même n'a pas
+// besoin de ce script : docker compose pull && docker compose up -d (voir package.json).
 //
 // Usage : node scripts/srv-dev.mjs <commande> [arguments]   (ou via npm run, voir package.json)
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { hostname } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TOOLS_COMPOSE = ['compose', '-f', 'compose.tools.yaml'];
 
-function run(cmd, args, { allowFailure = false, input } = {}) {
-  const res = spawnSync(cmd, args, {
-    cwd: ROOT,
-    stdio: [input === undefined ? 'inherit' : 'pipe', 'inherit', 'inherit'],
-    input,
-    env: process.env,
-  });
+function docker(args, { allowFailure = false } = {}) {
+  const res = spawnSync('docker', args, { cwd: ROOT, stdio: 'inherit', env: process.env });
   if (res.error) {
-    console.error(`srv-dev: impossible de lancer « ${cmd} » : ${res.error.message}`);
-    if (res.error.code === 'ENOENT') console.error('Docker est-il installé et démarré ?');
+    console.error(`srv-dev: impossible de lancer docker : ${res.error.message}`);
     process.exit(1);
   }
   if (res.status !== 0 && !allowFailure) process.exit(res.status ?? 1);
   return res.status;
 }
 
-const docker = (args, opts) => run('docker', args, opts);
-
-// Nom complet de la machine : les serveurs (dev, qualif, recette) sont reconnus par
-// leur FQDN en *.recia.net. `hostname -f` n'existe pas sous Windows : repli sur le nom court.
-function hostFqdn() {
-  if (process.platform !== 'win32') {
-    const res = spawnSync('hostname', ['-f'], { encoding: 'utf8' });
-    const fqdn = (res.stdout || '').trim();
-    if (res.status === 0 && fqdn) return fqdn;
-  }
-  return hostname();
-}
-
-// Variables transmises au conteneur d'outils.
-function toolsEnv() {
-  process.env.HOST_HOSTNAME = hostname();
-  process.env.HOST_FQDN = hostFqdn();
-  process.env.HOST_USER = process.env.USER || process.env.USERNAME || 'srv-dev';
-  if (typeof process.getuid === 'function') {
-    process.env.HOST_UID = String(process.getuid());
-    process.env.HOST_GID = String(process.getgid());
-  }
-  // Docker rootless ou Podman : le socket n'est pas /var/run/docker.sock.
-  const dockerHost = process.env.DOCKER_HOST || '';
-  if (dockerHost.startsWith('unix://')) process.env.SRV_DEV_DOCKER_SOCKET = dockerHost.slice('unix://'.length);
-}
-
-// Fins de ligne : un poste Windows réglé avec core.autocrlf=true extrait les fichiers en
-// CRLF, et bash dans le conteneur lit alors « dossier\r » au lieu de « dossier ».
-// Changer de branche ne réécrit que les fichiers modifiés : un ancien clone garde ses CRLF
-// même avec le .gitattributes. On remet donc en LF, avant chaque commande, tout fichier
-// texte stocké en LF dans git mais extrait en CRLF (dépôt et sous-modules). Git ne voit
-// aucune modification, puisque le contenu redevient celui du dépôt.
-function git(dir, args) {
-  const res = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return res.status === 0 ? res.stdout : null;
-}
-
-function fixLineEndings(dir = ROOT) {
-  let fixed = 0;
-  const eol = git(dir, ['ls-files', '-z', '--eol']);
-  if (eol === null) return 0;
-  for (const entry of eol.split('\0')) {
-    const tab = entry.indexOf('\t');
-    if (tab < 0) continue;
-    const [index, worktree] = entry.slice(0, tab).trim().split(/\s+/);
-    if (index !== 'i/lf' || (worktree !== 'w/crlf' && worktree !== 'w/mixed')) continue;
-    const file = join(dir, entry.slice(tab + 1));
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
-    fixed++;
-  }
-  const stage = git(dir, ['ls-files', '-z', '--stage']) || '';
-  for (const entry of stage.split('\0')) {
-    if (!entry.startsWith('160000 ')) continue;
-    const sub = join(dir, entry.slice(entry.indexOf('\t') + 1));
-    if (existsSync(join(sub, '.git'))) fixed += fixLineEndings(sub);
-  }
-  return fixed;
-}
-
-let lineEndingsChecked = false;
-function checkLineEndings() {
-  if (lineEndingsChecked) return;
-  lineEndingsChecked = true;
-  const fixed = fixLineEndings();
-  if (fixed > 0) {
-    console.log(`srv-dev: ${fixed} fichier(s) remis en fins de ligne LF (extraits en CRLF par git).`);
-    console.log('         Pour l\'éviter : git config --global core.autocrlf input');
-  }
-}
-
-let toolsBuilt = false;
-// Lance une commande bash dans le conteneur d'outils.
-function tools(script, { allowFailure = false } = {}) {
-  toolsEnv();
-  checkLineEndings();
-  if (!toolsBuilt) {
-    docker([...TOOLS_COMPOSE, 'build', '--quiet', 'tools']);
-    toolsBuilt = true;
-  }
-  return docker(
-    [...TOOLS_COMPOSE, 'run', '--rm', 'tools', 'bash', '-c', script],
-    { allowFailure },
-  );
-}
-
-// Le fichier .env racine existe seulement après un bootstrap : sans lui,
-// docker compose ne peut pas lire docker-compose.yml.
-const stackConfigured = () => existsSync(join(ROOT, '.env'));
-const down = (extra = []) => {
-  if (stackConfigured()) docker(['compose', 'down', ...extra], { allowFailure: true });
-};
-
-const CHECK = 'bash ./scripts/check-prerequisites.sh -vv';
-const CLEAN = 'bash ./scripts/srv-dev-clean.sh -vv';
-const BOOTSTRAP = 'bash ./scripts/srv-dev-bootstrap.sh -vv';
-
-// Lance le script d'init de Postgres (services/postgresql/init) dans son conteneur :
-// le psql du poste n'est pas requis.
+// Script d'init de Postgres (services/postgresql/init), lancé dans son conteneur.
 function avenirsDatabases(...args) {
   docker(['compose', 'exec', '-T', 'postgresql-primary',
     '/docker-entrypoint-initdb.d/10-avenirs-databases.sh', ...args]);
@@ -147,60 +37,14 @@ function dbService(name) {
   return name;
 }
 
-// Lance la stack. Les images publiées sont d'abord retirées du registre : sans ça, compose
-// garde l'image déjà présente et un tag mobile (develop) ne suit pas les nouvelles versions.
-// Une image construite en local (tag absent du registre) est gardée telle quelle.
-const up = (detach = true) => {
-  docker(['compose', 'pull', '--ignore-buildable', '--ignore-pull-failures', '--quiet']);
-  docker(['compose', 'up', '--build', ...(detach ? ['-d'] : [])]);
-};
+// Volume des fichiers de l'api : recréé vide, Docker y recopie les fichiers d'exemple de l'image.
+function resetStorage() {
+  docker(['compose', 'rm', '--stop', '--force', 'avenirs-portfolio-api']);
+  docker(['volume', 'rm', 'srv-dev_file-storage'], { allowFailure: true });
+  docker(['compose', 'up', '-d', 'avenirs-portfolio-api']);
+}
 
 const commands = {
-  // Déploiement complet : clean (en gardant les overlays), bootstrap, puis lancement.
-  deploy: () => {
-    tools(`${CHECK} && ${CLEAN} -keep-overlay && ${BOOTSTRAP}`);
-    up();
-  },
-  'deploy:overwrite': () => {
-    tools(`${CHECK} && ${CLEAN} && ${BOOTSTRAP} -overwrite`);
-    up();
-  },
-  // Comme deploy mais au premier plan, avec les logs.
-  'deploy-dev': () => {
-    commands.clean();
-    tools(BOOTSTRAP);
-    up(false);
-  },
-  clean: () => {
-    down();
-    tools(CLEAN);
-  },
-  'clean:keep-overlay': () => {
-    down();
-    tools(`${CLEAN} -keep-overlay`);
-  },
-  purge: () => {
-    down(['-v']);
-    tools(`${CLEAN} --purge`);
-    docker(['system', 'prune', '-a', '--volumes']);
-  },
-  reset: () => {
-    commands.purge();
-    tools(BOOTSTRAP);
-    up();
-  },
-  'ls-containers': () =>
-    docker(['ps', '--format', 'table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}']),
-
-  'pg:wal:checkpoint': () =>
-    docker(['compose', 'exec', 'postgresql-primary', 'sh', '-c', 'psql -U "$POSTGRES_USER" -d postgres -c CHECKPOINT']),
-  'pg:slots': () =>
-    docker(['compose', 'exec', 'postgresql-primary', 'sh', '-c',
-      'psql -U "$POSTGRES_USER" -d postgres -c "SELECT slot_name, active, wal_status FROM pg_replication_slots"']),
-  'pg:restore': () =>
-    docker(['compose', 'run', '--rm', '--no-deps', '--entrypoint', '', 'postgresql-primary', 'pg-restore.sh']),
-
-  // Bases des services, avec le script d'init de Postgres (services/postgresql/init).
   // npm run db:init               crée les rôles et bases absents (sans toucher aux autres)
   // npm run db:init -- api        idem pour un service
   // npm run db:clean -- api       supprime la base et les rôles d'un service
@@ -212,20 +56,17 @@ const commands = {
     const service = dbService(name);
     avenirsDatabases('drop', service);
     avenirsDatabases('create', service);
-    if (service === 'api') commands['storage:reset']();
+    if (service === 'api') return resetStorage();
     docker(['compose', 'restart', `avenirs-portfolio-${service}`]);
   },
-  'storage:reset': () => tools('bash services/avenirs-portfolio/scripts/reset-storage-volume.sh'),
-
-
-  // Lance une commande bash quelconque dans le conteneur d'outils :
-  // npm run sh -- "bash scripts/migrate-storage-to-s3.sh"   (sans argument : shell interactif)
-  sh: (...args) => {
-    if (args.length) return tools(args.join(' '));
-    toolsEnv();
-    docker([...TOOLS_COMPOSE, 'build', '--quiet', 'tools']);
-    return docker([...TOOLS_COMPOSE, 'run', '--rm', 'tools', 'bash']);
-  },
+  'storage:reset': resetStorage,
+  'pg:wal:checkpoint': () =>
+    docker(['compose', 'exec', 'postgresql-primary', 'sh', '-c', 'psql -U "$POSTGRES_USER" -d postgres -c CHECKPOINT']),
+  'pg:slots': () =>
+    docker(['compose', 'exec', 'postgresql-primary', 'sh', '-c',
+      'psql -U "$POSTGRES_USER" -d postgres -c "SELECT slot_name, active, wal_status FROM pg_replication_slots"']),
+  'pg:restore': () =>
+    docker(['compose', 'run', '--rm', '--no-deps', '--entrypoint', '', 'postgresql-primary', 'pg-restore.sh']),
 };
 
 const [name, ...args] = process.argv.slice(2);

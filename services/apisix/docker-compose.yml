@@ -10,7 +10,7 @@ services:
     environment:
       # Read by the access-control-mock plugin (signature of the security context).
       AVENIRS_PORTFOLIO_HMAC_SECRET: ${AVENIRS_PORTFOLIO_HMAC_SECRET:?AVENIRS_PORTFOLIO_HMAC_SECRET missing from .secrets.env}
-      # /apim routes with fixed tokens: local machines only (see scripts/srv-dev-bootstrap.sh).
+      # /apim routes with fixed tokens: local machines only (true in .env.example).
       AVENIRS_APISIX_MOCK_ENABLED: ${AVENIRS_APISIX_MOCK_ENABLED:-false}
     volumes:
       # Merged OpenAPI specification written by avenirs-openapi-merge.

@@ -1,8 +1,8 @@
-networks:  
-  default: 
-    name: ${AVENIRS_NETWORK}
-    external: true             # Created via bootstrap script
-      
+# Every setting comes from two files at the root, written once per machine and kept out of git:
+# .env (settings, see .env.example) and .secrets.env (secrets, see .secrets.env.example).
+# Install or update: docker compose pull && docker compose up -d
+name: srv-dev
+
 include:
   - path: ./services/postgresql/docker-compose.yml
     env_file:
@@ -24,19 +24,20 @@ include:
   - path: ./services/avenirs-portfolio/docker-compose.yml
     env_file:
       - .env
-      - ./services/avenirs-portfolio/.env
-      # Secrets et réglages propres au serveur, lus directement (plus de recopie).
       - .secrets.env
 
   - path: ./services/opensearch/docker-compose.yml
     env_file:
       - .env
+      - .secrets.env
 
   - path: ./services/valkey/docker-compose.yml
     env_file:
       - .env
+      - .secrets.env
 
   - path: ./services/minio/docker-compose.yml
     env_file:
       - .env
+      - .secrets.env
 

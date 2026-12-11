@@ -1,17 +1,10 @@
 services:
 
   avenirs-valkey:
-    image: valkey/valkey:${VALKEY_VERSION:-latest}
+    image: valkey/valkey:${VALKEY_VERSION:-9}
     container_name: avenirs-valkey
     restart: always
     mem_limit: 512m
     mem_reservation: 128m
     ports:
       - "6379:6379"
-    networks:
-      - avenirs-api-network
-
-networks: 
-  avenirs-api-network:
-    external: true
-    name: ${AVENIRS_NETWORK}

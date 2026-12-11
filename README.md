@@ -1,135 +1,73 @@
-# Development Environment - srv-dev
-The repository can be used to install the services and all the development environment for the Avenirs-ESR's ePortfolio.
+# srv-dev
 
-It is based on bash scripts for bootstraping and cleaning and a main docker compose file that includes a docker compose file for each service to deploy.
-The main bootstrap script will invoque the bootstrap script for each service. A service bootstrap script may create the docker volumes on file system, 
-and create a .env file to propagate the settings.
+Configuration of the Avenirs-ESR ePortfolio platform: one Docker Compose file per service, all
+included by `docker-compose.yml`. Every component is an image published by its own repository;
+srv-dev pulls and runs them, the same way on a developer machine and on the servers (dev,
+qualif, recette).
 
 ## Prerequisites
-Works the same on Windows (PowerShell, cmd or Git Bash), macOS (Apple Silicon or Intel)
-and Linux. The machine only needs:
-- Git,
-- Docker with Compose v2 (Docker Desktop on Windows and macOS),
-- Node.js >= 18 (only to run `npm run ...`),
-- the `.secrets.env` file (Vaultwarden, see `.secrets.env.example`).
 
-The `JASYPT_ENCRYPTOR_PASSWORD` environment variable is not needed anymore.
+Git and Docker with Compose v2 (Docker Desktop on Windows and macOS), on Windows, macOS
+(Apple Silicon or Intel) or Linux: the images are published for `linux/amd64` and `linux/arm64`.
+Node.js is only needed for the `npm run` shortcuts below.
 
-Bash, sed, openssl, Java or psql are **not** needed on the machine: the bootstrap
-scripts run in a tools container (`tools/Dockerfile`, `compose.tools.yaml`), started by
-`scripts/srv-dev.mjs` behind each `npm run` command. The service images are published for
-`linux/amd64` and `linux/arm64`, so the same image runs on every machine.
-Maven is not needed either: the services apply their Liquibase migrations at startup.
+**Windows:** clone with LF line endings (`.gitattributes` enforces it), the configuration files
+are read by Linux containers.
 
-**Windows:** clone with LF line endings, the scripts are read by Linux containers.
-`.gitattributes` enforces it for srv-dev; for the other repositories, set it once before cloning:
-<pre>
-git config --global core.autocrlf input
-</pre>
-An existing clone in CRLF can be fixed with `.\convert-to-lf.ps1` (PowerShell, in the srv-dev folder).
+## Install
 
-## Architecture experimentation
-<figure>
-<img src="https://avenirs-esr.github.io/dev-doc/assets/images/docker-containers.png" alt="Architecture diagram">
-<figure>
-<figcaption>
-Technical architecture experimentation
-</<figcaption>
+```bash
+git clone git@github.com:avenirs-esr/srv-dev.git && cd srv-dev
+cp .env.example .env
+cp .secrets.env.example .secrets.env   # then fill in every value (Vaultwarden)
+docker compose up -d
+```
 
-## Tree structure  (extract)
+`.env.example` runs srv-dev on a developer machine as is. Update to the latest images and
+configuration:
 
-<pre>
-. 
-├── docker-compose.yml              Main docker compose file
-├── scripts                         Main Scripts directory
-│   ├── srv-dev-bootstrap.sh        Main bootstrapping script
-│   ├── srv-dev-clean.sh            Removes all the bootstrap modifications
-│   ├── srv-dev-commons.sh          Helpers and constants for the bash scripts
-│   └── srv-dev-env.sh              Main environment file : can override the services environment files.
-└── services
-    ├── apisix                              Single entry point (ports 80/443), image of avenirs-gateway
-    │   └── docker-compose.yml
-    │
-    ├── cas                                 CAS, image of avenirs-cas
-    │   └── docker-compose.yml              CAS and the generation of its SAML keystore
-</pre>
+```bash
+git pull
+docker compose pull && docker compose up -d
+```
 
-## Scripts
-The scripts are located in the folders "scripts"; in the root for the main ones, and in each service directory for specific ones.
-The services' scripts can be executed via the main ones: srv-dev-bootstrap or srv-dev-clean.sh or individually directly.
+## Configuration
 
+Two files at the root, written once per machine and kept out of git. Docker Compose reads both
+for every service (`include` in `docker-compose.yml`); a value in `.secrets.env` wins.
 
-# Installation
+| File | Content | Example |
+| --- | --- | --- |
+| `.env` | Settings of the machine: public name of CAS and label of its SAML volume, test routes of the gateway, file storage, public host, seeders, image tags | `.env.example` |
+| `.secrets.env` | Secrets: database passwords, API keys, CAS keys, OIDC client, HMAC secret, S3 credentials | `.secrets.env.example` |
 
-<pre>
-git clone git@github.com:avenirs-esr/srv-dev.git
-cd srv-dev/
-npm i
-npm run deploy
-</pre>
+On a server, both files are kept in Vaultwarden, one entry per server. Docker Compose refuses
+to start when a required secret is missing. The configuration of the Java services is in the
+`environment` of `services/avenirs-portfolio/docker-compose.yml`, with the Spring property names;
+`docker compose config avenirs-portfolio-api` shows what a container receives.
 
-This instructions will :
-1. Download the project (srv-dev has no submodule anymore: every service is an image).
-2. Run the bootstratp scripts (the main one and the ones associated to each service).
-3. Download / generate the docker images.
-4. Run the containers associated to each service (via docker-compose).
+## Images
 
-Available npm scripts :
-- npm run deploy: bootstrap each service and run the containers.
-- npm run clean: stop the containers and reset all modifications made via the bootstrap scripts.
-- npm run purge: idem as clean + docker system prune -a and docker volume prune
-- npm run reset: resets all the services as if they were just installed
-- npm run deploy-dev: idem as deploy without detaching the containers
-- npm run sh: opens a shell in the tools container (`npm run sh -- "bash scripts/..."` runs one command)
+| Component | Repository | Tag variable (default `develop`) |
+| --- | --- | --- |
+| Portfolio services | avenirs-portfolio-api, -back-office, -interoperability, -statistics, -security | `AVENIRS_PORTFOLIO_<SERVICE>_IMAGE_TAG` |
+| Fronts (`/cofolio/`, `/back-office/`) | avenirs-cofolio-client | `AVENIRS_COFOLIO_CLIENT_IMAGE_TAG`, `AVENIRS_COFOLIO_BACKOFFICE_CLIENT_IMAGE_TAG` |
+| CAS | [avenirs-cas](https://github.com/avenirs-esr/avenirs-cas) | `AVENIRS_CAS_IMAGE_TAG` |
+| Gateway (APISIX) | [avenirs-gateway](https://github.com/avenirs-esr/avenirs-gateway) | `AVENIRS_GATEWAY_IMAGE_TAG` |
 
+A tag is a branch, a git tag or `sha-<commit>`, set in `.env`, e.g.
+`AVENIRS_PORTFOLIO_SECURITY_IMAGE_TAG=1.2.0`, then `docker compose up -d avenirs-portfolio-security`.
+The deployment of qualif and recette writes them from `tags.conf` of avenirs-deployment.
 
+## Commands
 
-## Portfolio API image
-
-`avenirs-portfolio-api` is no longer built here: its CI publishes the image
-`ghcr.io/avenirs-esr/avenirs-portfolio-api` (tags: branch name, git tag,
-`sha-<commit>`), and Compose pulls it. The version is chosen with
-`AVENIRS_PORTFOLIO_API_IMAGE_TAG` (default `develop`), for example
-`AVENIRS_PORTFOLIO_API_IMAGE_TAG=1.2.0 docker compose up -d avenirs-portfolio-api`.
-
-The configuration is not baked into the image anymore: it is written in
-`services/avenirs-portfolio/docker-compose.yml` (see below), so a new bootstrap
-(for instance the HMAC secret rotation) only needs
-`docker compose up -d avenirs-portfolio-api`, without rebuilding.
-
-## Cofolio applications images
-
-The Portfolio services (`avenirs-portfolio-api`, `-security`, `-back-office`,
-`-interoperability`, `-statistics`) and the two front-end applications (`avenirs-cofolio-client`
-under `/cofolio/`, `avenirs-cofolio-backoffice-client` under `/back-office/`) are no
-longer built here: each repository publishes its image on GHCR
-(`ghcr.io/avenirs-esr/<name>`, amd64 and arm64) and Compose pulls it. Their repositories are
-not submodules of srv-dev anymore: clone them next to srv-dev to work on them.
-
-The version is the `develop` branch by default. Another branch, a git tag or a
-`sha-<commit>` can be selected per service in `.secrets.env`,
-e.g. `AVENIRS_PORTFOLIO_SECURITY_IMAGE_TAG=1.2.0`, then `npm run security:restart`.
-
-## Portfolio configuration
-
-There is no overlay nor generated `env.properties` anymore: the configuration of
-the Java services is in the `environment` of `services/avenirs-portfolio/docker-compose.yml`,
-with the Spring property names (`spring.datasource.url`, `app.server.url`...).
-Docker Compose reads three files for it (root `docker-compose.yml`, `include`):
-
-| File | Content | Written by |
-|------|---------|------------|
-| `.env` | versions, network, profiles | bootstrap |
-| `services/avenirs-portfolio/.env` | file storage settings, from `AVENIRS_PORTFOLIO_STORAGE_BACKEND` | bootstrap, rewritten on every run |
-| `.secrets.env` | secrets, HMAC secret, settings of the server (`AVENIRS_PUBLIC_HOST`, `AVENIRS_PORTFOLIO_SEEDER_ENABLED`, `*_IMAGE_TAG`) | by hand (see `.secrets.env.example`); HMAC renewed by the bootstrap |
-
-To check the configuration a container receives: `docker compose config avenirs-portfolio-api`.
-The front-end images are built for srv-dev: the API is reached through `http://localhost/apim/`.
-
-## Test
-<pre>
-curl -sI http://localhost/apim/v1/auth/login | grep -i "^server\|^location"
-</pre>
+| Need | Command | npm shortcut |
+| --- | --- | --- |
+| Start or update | `docker compose pull && docker compose up -d` | `npm run deploy` |
+| Stop | `docker compose down` | `npm run clean` |
+| Start from scratch (deletes the data) | `docker compose down -v`, then start | `npm run reset` |
+| Logs of a service | `docker compose logs -f avenirs-portfolio-api` | |
+| Database of a service | see *Database initialisation* | `npm run db:init`, `db:reset` |
 
 ## End-points
 
@@ -159,7 +97,7 @@ npm run db:reset -- api     # empty database, then restarts the service: Liquiba
 The api, back-office, interoperability and security services fill an empty database with
 demo data at startup (`SEEDER_ENABLED`, set in *services/avenirs-portfolio/docker-compose.yml*).
 They are on by default; a server whose data must not be seeded (qualif, recette) sets
-`export AVENIRS_PORTFOLIO_SEEDER_ENABLED=false` in its `.secrets.env`.
+`AVENIRS_PORTFOLIO_SEEDER_ENABLED=false` in its `.env`.
 The sample files of the seeded documents ship in the api image (`seed-files/` of the api
 repository): Docker copies them into the `srv-dev_file-storage` volume when it is created,
 and `npm run storage:reset` puts them back.
@@ -183,19 +121,30 @@ Both run from images built by their own repository; srv-dev only holds their com
   (default `develop`).
 
 To try a change of one of them, build its image with the tag `local` in its repository, then set
-the tag to `local` in `.secrets.env` and run `docker compose up -d apisix` (or `cas`).
-The security context is signed with `AVENIRS_PORTFOLIO_HMAC_SECRET` (`.secrets.env`): after the
-bootstrap renews it, `docker compose up -d` recreates APISIX with the new value.
+the tag to `local` in `.env` and run `docker compose up -d apisix` (or `cas`).
+The security context is signed with `AVENIRS_PORTFOLIO_HMAC_SECRET` (`.secrets.env`), shared by
+the gateway and the services: after a change, `docker compose up -d` recreates them all.
 
-## Deployed containers
 
-Several containers should be deployed and running. The list of containers may vary, but this is the list at the time this document was written:
+## Moving an existing machine from the bootstrap
 
-<pre>
-CONTAINER ID   NAMES                        STATUS        PORTS
-2e09fa47d0f5   avenirs-apisix               Up 17 hours   0.0.0.0:80->9080/tcp, [::]:80->9080/tcp, 0.0.0.0:443->9443/tcp, [::]:443->9443/tcp
-a300df2b68b0   avenirs-portfolio-security   Up 18 hours   0.0.0.0:10003->12000/tcp, [::]:10003->12000/tcp
-c8775b53c419   avenirs-cas                  Up 18 hours   0.0.0.0:8443->8443/tcp, [::]:8443->8443/tcp, 0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp
-8db72e197ee3   avenirs-pgsql-primary        Up 18 hours   0.0.0.0:65432->5432/tcp, [::]:65432->5432/tcp
-                            
-</pre>
+Up to this version, `npm run deploy` generated `.env` and `services/avenirs-portfolio/.env`. Their
+values become the `.env` of the machine, once:
+
+```bash
+cat services/avenirs-portfolio/.env >> .env
+rm services/avenirs-portfolio/.env
+```
+
+then add `AVENIRS_PORTFOLIO_HMAC_SECRET` to `.secrets.env` if it is not there (any random value,
+e.g. `openssl rand -base64 32`; it was renewed by every deployment before) and run
+`docker compose up -d`. The containers move to the network of the Compose project
+(`srv-dev_default`); the former `avenirs-network` is unused and can be removed with
+`docker network rm avenirs-network`. The volumes keep their names.
+
+## Test
+
+```bash
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost/apim/v1/auth/login
+# 302 to /cas/oidc/authorize?client_id=APIMClientId...
+```

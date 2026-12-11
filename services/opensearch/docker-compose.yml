@@ -7,7 +7,7 @@ x-logging: &default-logging
 services:
 
   avenirs-opensearch:
-    image: opensearchproject/opensearch:${OPENSEARCH_VERSION:-latest}
+    image: opensearchproject/opensearch:${OPENSEARCH_VERSION:-3}
     container_name: avenirs-opensearch
     restart: always
     environment:
@@ -35,12 +35,10 @@ services:
       - "9200:9200"
     volumes:
       - srv-dev_opensearch-data:/usr/share/opensearch/data
-    networks:
-      - avenirs-api-network
     logging: *default-logging
 
   avenirs-opensearch-dashboards:
-    image: opensearchproject/opensearch-dashboards:${OPENSEARCH_DASHBOARDS_VERSION:-latest}
+    image: opensearchproject/opensearch-dashboards:${OPENSEARCH_DASHBOARDS_VERSION:-3}
     container_name: avenirs-opensearch-dashboards
     restart: always
     mem_limit: 512m
@@ -51,14 +49,8 @@ services:
       - "DISABLE_SECURITY_DASHBOARDS_PLUGIN=true"
     depends_on:
       - avenirs-opensearch
-    networks:
-      - avenirs-api-network
     logging: *default-logging
 
-networks: 
-  avenirs-api-network:
-    external: true
-    name: ${AVENIRS_NETWORK}
 
 volumes:
   srv-dev_opensearch-data:

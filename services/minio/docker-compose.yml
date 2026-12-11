@@ -1,5 +1,5 @@
-# Pas de fichier généré : valeurs fixes ici. Identifiants et bucket du MinIO local,
-# repris par le bootstrap du portfolio (scripts/srv-dev-env.sh, AVENIRS_MINIO_*) :
+# Pas de fichier généré : valeurs fixes ici. Identifiants et bucket du MinIO local, repris
+# comme valeurs par défaut du stockage S3 dans services/avenirs-portfolio/docker-compose.yml :
 # garder les deux en phase.
 x-minio: &minio
   root-user: &minio-user avenirs
@@ -8,12 +8,11 @@ x-minio: &minio
 services:
 
   avenirs-minio:
-    # Builds communautaires (Pigsty) : MinIO ne publie plus ses images. Voir scripts/srv-dev-env.sh.
+    # Builds communautaires (Pigsty) : MinIO ne publie plus ses images.
     image: pgsty/minio:${MINIO_VERSION:-RELEASE.2026-08-04T00-00-00Z}
     container_name: avenirs-minio
     restart: always
-    # Only started when AVENIRS_PORTFOLIO_STORAGE_BACKEND=minio, which makes the
-    # bootstrap write COMPOSE_PROFILES=minio into the root .env.
+    # Only started with COMPOSE_PROFILES=minio in .env (local MinIO as file storage).
     profiles: ["minio"]
     command: server /data --console-address ":9001"
     environment:
@@ -32,8 +31,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
-    networks:
-      - avenirs-api-network
 
   # One-shot container creating the bucket avenirs-portfolio-api uploads into.
   # The API does not create it itself: in production the bucket is provisioned
@@ -56,13 +53,7 @@ services:
         mc alias set local http://avenirs-minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
         mc mb --ignore-existing --region eu-west-3 local/avenirs-portfolio &&
         echo "Bucket avenirs-portfolio is ready"
-    networks:
-      - avenirs-api-network
 
-networks:
-  avenirs-api-network:
-    external: true
-    name: ${AVENIRS_NETWORK}
 
 volumes:
   minio-data: {}
