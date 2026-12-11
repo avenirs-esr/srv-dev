@@ -124,7 +124,8 @@ The Portfolio services (`avenirs-portfolio-api`, `-security`, `-back-office`,
 `-interoperability`, `-statistics`) and the two front-end applications (`avenirs-cofolio-client`
 under `/cofolio/`, `avenirs-cofolio-backoffice-client` under `/back-office/`) are no
 longer built here: each repository publishes its image on GHCR
-(`ghcr.io/avenirs-esr/<name>`, amd64 and arm64) and Compose pulls it.
+(`ghcr.io/avenirs-esr/<name>`, amd64 and arm64) and Compose pulls it. Their repositories are
+not submodules of srv-dev anymore: clone them next to srv-dev to work on them.
 
 The version is the `develop` branch by default. Another branch, a git tag or a
 `sha-<commit>` can be selected per service in `.secrets.env`,

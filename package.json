@@ -25,7 +25,6 @@
     "sync-modules": "node scripts/srv-dev.mjs sync-modules",
     "sync": "git pull --recurse-submodules && git submodule update --remote --recursive && npm run sync-modules",
     "api:restart": "docker compose pull avenirs-portfolio-api && docker compose up -d avenirs-portfolio-api && docker logs --follow avenirs-portfolio-api",
-    "api:check-domain-imports": "node scripts/srv-dev.mjs sh \"cd services/avenirs-portfolio/avenirs-portfolio-api && bash scripts/check-domain-imports.sh\"",
     "back-office:restart": "docker compose pull avenirs-portfolio-back-office && docker compose up -d avenirs-portfolio-back-office && docker logs --follow avenirs-portfolio-back-office",
     "interoperability:restart": "docker compose pull avenirs-portfolio-interoperability && docker compose up -d avenirs-portfolio-interoperability && docker logs --follow avenirs-portfolio-interoperability",
     "statistics:restart": "docker compose pull avenirs-portfolio-statistics && docker compose up -d avenirs-portfolio-statistics && docker logs --follow avenirs-portfolio-statistics",
