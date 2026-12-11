@@ -47,11 +47,4 @@ fi
 # created by services/postgresql/init/10-avenirs-databases.sh).
 rm -f "$POSTGRESQL_OVERLAY_DIR"/init/*.generated.sql
 
-# ---- avenirs-cofolio-client
-if [ "$KEEP_OVERLAY" = false ] ; then
-    remove_overlay $AVENIRS_COFOLIO_CLIENT_REPOSITORY_DIR
-    remove_file $AVENIRS_COFOLIO_CLIENT_ENV_FILE
-    remove_file $AVENIRS_COFOLIO_BACKOFFICE_CLIENT_ENV_FILE
-fi
-
 info "Avenirs portfolio cleaning completed."
