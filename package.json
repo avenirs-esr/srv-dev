@@ -33,6 +33,7 @@
     "db:init": "node scripts/srv-dev.mjs db:init",
     "db:clean": "node scripts/srv-dev.mjs db:clean",
     "db:reset": "node scripts/srv-dev.mjs db:reset",
+    "db:update-all": "echo 'db:update-all: nothing to do, Liquibase runs at the start of each service (kept for the deployment scripts of avenirs-deployment)'",
     "storage:reset": "node scripts/srv-dev.mjs storage:reset",
     "sh": "node scripts/srv-dev.mjs sh"
   },
