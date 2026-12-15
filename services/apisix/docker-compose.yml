@@ -1,0 +1,17 @@
+# Single entry point of srv-dev: APISIX in standalone mode (no etcd, no Admin API), from the
+# image of github.com/avenirs-esr/avenirs-gateway (configuration, routes and Lua plugins baked in).
+# Ports 80 and 443 (self-signed certificate of the image).
+services:
+  apisix:
+    container_name: avenirs-apisix
+    image: ghcr.io/avenirs-esr/avenirs-gateway:${AVENIRS_GATEWAY_IMAGE_TAG:-develop}
+    restart: always
+    mem_limit: 512m
+    environment:
+      # Read by the access-control-mock plugin (signature of the security context).
+      AVENIRS_PORTFOLIO_HMAC_SECRET: ${AVENIRS_PORTFOLIO_HMAC_SECRET:?AVENIRS_PORTFOLIO_HMAC_SECRET missing from .secrets.env}
+      # /apim routes with fixed tokens: local machines only (true in .env.example).
+      AVENIRS_APISIX_MOCK_ENABLED: ${AVENIRS_APISIX_MOCK_ENABLED:-false}
+    ports:
+      - "80:9080"
+      - "443:9443"

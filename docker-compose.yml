@@ -1,8 +1,8 @@
-networks:  
-  default: 
-    name: ${AVENIRS_NETWORK}
-    external: true             # Created via bootstrap script
-      
+# Every setting comes from two files at the root, written once per machine and kept out of git:
+# .env (settings, see .env.example) and .secrets.env (secrets, see .secrets.env.example).
+# Install or update: docker compose pull && docker compose up -d
+name: srv-dev
+
 include:
   - path: ./services/postgresql/docker-compose.yml
     env_file:
@@ -10,37 +10,34 @@ include:
       # Secrets lus directement (mots de passe des bases).
       - .secrets.env
 
-  - path: ./services/cas/cas-overlay-template/docker-compose.yml
+  - path: ./services/cas/docker-compose.yml
     env_file:
       - .env
-      - ./services/cas/cas-overlay-template/.env
+      - .secrets.env
 
-  - path: ./services/apache/docker-compose.yml
+  # Single entry point (ports 80/443): APISIX standalone, image of avenirs-gateway.
+  - path: ./services/apisix/docker-compose.yml
     env_file:
       - .env
-      - ./services/apache/.env
-
-  - path: ./services/apisix/apisix-docker/example/docker-compose.yml
-    env_file:
-      - .env
-      - ./services/apisix/apisix-docker/example/.env
+      - .secrets.env
 
   - path: ./services/avenirs-portfolio/docker-compose.yml
     env_file:
       - .env
-      - ./services/avenirs-portfolio/.env
-      # Secrets et réglages propres au serveur, lus directement (plus de recopie).
       - .secrets.env
 
   - path: ./services/opensearch/docker-compose.yml
     env_file:
       - .env
+      - .secrets.env
 
   - path: ./services/valkey/docker-compose.yml
     env_file:
       - .env
+      - .secrets.env
 
   - path: ./services/minio/docker-compose.yml
     env_file:
       - .env
+      - .secrets.env
 
