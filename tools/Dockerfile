@@ -8,12 +8,10 @@ FROM alpine:3.22
 RUN apk add --no-cache \
       bash coreutils sed grep gawk findutils diffutils util-linux \
       openssl curl jq git tar gzip \
-      openjdk21-jre-headless \
       docker-cli docker-cli-compose \
  && git config --system --add safe.directory '*' \
  && git config --system url."https://github.com/".insteadOf "git@github.com:"
 
-# - openjdk : scripts/jasypt (déchiffrement des valeurs ENC() du bootstrap).
 # - git en https : le conteneur n'a pas les clés ssh du poste ; les sous-modules
 #   sont publics, un fetch en lecture n'a pas besoin d'authentification.
 

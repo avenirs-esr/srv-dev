@@ -1,12 +1,14 @@
+# Pas de fichier généré : valeurs fixes ici, secrets lus dans .secrets.env
+# (voir l'include du docker-compose.yml racine).
 services:
   postgresql-primary:
-    container_name: ${AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME}
-    hostname: ${AVENIRS_POSTGRESQL_PRIMARY_CONTAINER_NAME}
+    container_name: avenirs-pgsql-primary
+    hostname: avenirs-pgsql-primary
     build:
-      context: ./${POSTGRESQL_OVERLAY_BASENAME}/backup
+      context: ./avenirs-postgresql-overlay/backup
       args:
-        POSTGRES_VERSION: ${POSTGRES_VERSION}
-    image: avenirs-postgres-pgbackrest:${POSTGRES_VERSION}
+        POSTGRES_VERSION: ${POSTGRES_VERSION:-17}
+    image: avenirs-postgres-pgbackrest:${POSTGRES_VERSION:-17}
     command: ["postgres", "-c", "config_file=/etc/postgresql.conf"]
     restart: always
     healthcheck:
@@ -16,18 +18,25 @@ services:
       retries: 3
       start_period: 5m
     environment:
-      POSTGRES_USER: ${POSTGRES_USER} 
-      POSTGRES_PASSWORD: ${SEC_POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-      PGBACKREST_PG1_USER: ${POSTGRES_USER}
+      POSTGRES_USER: ${POSTGRES_USER:-pguser}
+      POSTGRES_PASSWORD: ${SEC_POSTGRES_PASSWORD:?SEC_POSTGRES_PASSWORD manque dans .secrets.env}
+      POSTGRES_DB: ${POSTGRES_DB:-avenirs_eportfolio}
+      PGBACKREST_PG1_USER: ${POSTGRES_USER:-pguser}
+      # Mots de passe des bases des services (.secrets.env), lus par init/10-avenirs-databases.sh.
+      AVENIRS_API_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD}
+      AVENIRS_BACK_OFFICE_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
+      AVENIRS_INTEROPERABILITY_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_INTEROPERABILITY_DB_PASSWORD}
+      AVENIRS_STATISTICS_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_STATISTICS_DB_PASSWORD}
+      AVENIRS_SECURITY_DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_SECURITY_DB_PASSWORD}
     mem_limit: 768m
     mem_reservation: 256m
     volumes:
       - postgres_primary_data:/var/lib/postgresql/data
       - postgres_primary_backup:/var/lib/pgbackrest
-      - ./${POSTGRESQL_OVERLAY_BASENAME}/primary_postgresql.conf:/etc/postgresql.conf
-      - ./${POSTGRESQL_OVERLAY_BASENAME}/primary_pg_hba.conf:/etc/pg_hba.conf
-      - ./${POSTGRESQL_OVERLAY_BASENAME}/init/:/docker-entrypoint-initdb.d
+      - ./avenirs-postgresql-overlay/primary_postgresql.conf:/etc/postgresql.conf
+      - ./avenirs-postgresql-overlay/primary_pg_hba.conf:/etc/pg_hba.conf
+      # Rôles et bases des services, créés au premier démarrage (dossier de données vide).
+      - ./init/:/docker-entrypoint-initdb.d:ro
     ports:
       - "65432:5432"
     networks:
