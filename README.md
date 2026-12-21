@@ -101,7 +101,7 @@ docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-da
 ```
 
 Empty database of a service, filled again by the service: delete it, create it, then restart
-the service (Liquibase creates the tables and the seeders fill them):
+the service (Liquibase creates the tables and the services load their demo data):
 
 ```bash
 docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh drop <service>
@@ -109,20 +109,20 @@ docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-da
 docker compose restart avenirs-portfolio-<service>
 ```
 
-### Seeders
-The api, back-office, interoperability and security services fill an empty database with
-demo data at startup (`SEEDER_ENABLED`, set in *services/avenirs-portfolio/docker-compose.yml*).
-They are on by default; a server whose data must not be seeded (qualif, recette) sets
+### Demo data
+The api, back-office and security services load their dataset (CSV files shipped in each image,
+`src/main/resources/dataset`) into an empty database at startup (`SEEDER_ENABLED`, set in
+*services/avenirs-portfolio/docker-compose.yml*). A database which already holds data is left
+untouched. It is on by default; a server without demo data (qualif, recette) sets
 `AVENIRS_PORTFOLIO_SEEDER_ENABLED=false` in its `.env`.
-The sample files of the seeded documents ship in the api image (`seed-files/` of the api
-repository): Docker copies them into the `srv-dev_file-storage` volume when it is created,
-and recreating the volume puts them back:
 
-```bash
-docker compose rm --stop --force avenirs-portfolio-api
-docker volume rm srv-dev_file-storage
-docker compose up -d avenirs-portfolio-api
-```
+To go back to the initial demo data, sample documents included, recreate the database of the service
+(`drop`, `create` and `restart` above). On a server where the services have an `ADMIN_TOKEN`,
+`POST /admin/seeding/run` (api), `/back-office/seeder/reset` and `/security/seeder/reset` do the same
+without a restart, with the `X-ADMIN-TOKEN` header.
+
+How to change the dataset: README of
+[avenirs-portfolio-common](https://github.com/avenirs-esr/avenirs-portfolio-common#demo-dataset).
 
 ### Connecting to PostgreSQL
 Without a password only from inside the container (`docker exec … psql`, pgBackRest).

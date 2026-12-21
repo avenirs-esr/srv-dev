@@ -76,7 +76,6 @@ services:
       app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-back-office
       # Données de démo (AVENIRS_PORTFOLIO_SEEDER_ENABLED=false pour les couper)
       SEEDER_ENABLED: ${AVENIRS_PORTFOLIO_SEEDER_ENABLED:-true}
-      SEEDER_SOURCE: FAKER
       # Secrets (.secrets.env)
       DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_BACK_OFFICE_DB_PASSWORD}
       AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
