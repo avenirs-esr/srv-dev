@@ -50,7 +50,7 @@ to start when a required secret is missing. The configuration of the Java servic
 
 | Component | Repository | Tag variable (default `develop`) |
 | --- | --- | --- |
-| Portfolio services | avenirs-portfolio-api, -back-office, -interoperability, -statistics, -security | `AVENIRS_PORTFOLIO_<SERVICE>_IMAGE_TAG` |
+| Portfolio services | avenirs-portfolio-api, -back-office, -platform, -interoperability, -statistics, -security | `AVENIRS_PORTFOLIO_<SERVICE>_IMAGE_TAG` |
 | Fronts (`/cofolio/`, `/back-office/`) | avenirs-cofolio-client | `AVENIRS_COFOLIO_CLIENT_IMAGE_TAG`, `AVENIRS_COFOLIO_BACKOFFICE_CLIENT_IMAGE_TAG` |
 | CAS | [avenirs-cas](https://github.com/avenirs-esr/avenirs-cas) | `AVENIRS_CAS_IMAGE_TAG` |
 | Gateway (APISIX) | [avenirs-gateway](https://github.com/avenirs-esr/avenirs-gateway) | `AVENIRS_GATEWAY_IMAGE_TAG` |
@@ -91,7 +91,7 @@ PostgreSQL runs it on its first start (empty data directory). The passwords come
 `.secrets.env` (`SEC_AVENIRS_PORTFOLIO_*_DB_PASSWORD`). The tables are then created by each
 service at startup (Liquibase).<br/>
 The same script creates or deletes the database of one service on a running stack:
-`<service>` is one of `api`, `back-office`, `interoperability`, `statistics`, `security`:
+`<service>` is one of `api`, `back-office`, `platform`, `interoperability`, `statistics`, `security`:
 
 ```bash
 # Roles and databases that are missing, for every service (or one: add create <service>)
@@ -108,6 +108,24 @@ docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-da
 docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh create <service>
 docker compose restart avenirs-portfolio-<service>
 ```
+
+### Data of the platform service
+`avenirs-portfolio-platform` took over the tools, terms of use, website contents, configurations and
+their files from the back-office. On a server which already holds data, copy them once the service
+has started (it creates its tables):
+
+```bash
+# 1. SEC_AVENIRS_PORTFOLIO_PLATFORM_DB_PASSWORD set in .secrets.env
+docker compose up -d postgresql-primary
+docker compose exec postgresql-primary /docker-entrypoint-initdb.d/10-avenirs-databases.sh create platform
+docker compose up -d avenirs-portfolio-platform
+# 2. Copy, then route the endpoints to platform (update of the gateway)
+services/postgresql/import-platform-data.sh
+```
+
+The tables of the back-office are only read. The script refuses to overwrite tools or terms of use
+already in platform; `--replace` does it, for a second copy just before the gateway is updated. Never
+use it afterwards: it would delete what was entered since.
 
 ### Demo data
 The api, back-office and security services load their dataset (CSV files shipped in each image,

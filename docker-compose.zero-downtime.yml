@@ -39,6 +39,14 @@ services:
       <<: *healthcheck
       test: wget -q -O /dev/null http://localhost:10010/actuator/health
 
+  avenirs-portfolio-platform:
+    <<: *spring-service
+    container_name: !reset null
+    ports: !reset []
+    healthcheck:
+      <<: *healthcheck
+      test: wget -q -O /dev/null http://localhost:10040/actuator/health
+
   avenirs-portfolio-statistics:
     <<: *spring-service
     container_name: !reset null

@@ -9,7 +9,7 @@
 # Les clés à points (spring.datasource.url…) sont lues telles quelles par Spring.
 
 x-hmac: &hmac
-  # Secret partagé par les 5 services et la passerelle (.secrets.env), renouvelé avec les autres secrets.
+  # Secret partagé par les 6 services et la passerelle (.secrets.env), renouvelé avec les autres secrets.
   security.hmac.secret: ${AVENIRS_PORTFOLIO_HMAC_SECRET:?AVENIRS_PORTFOLIO_HMAC_SECRET manque dans .secrets.env}
 
 x-file-storage: &file-storage
@@ -36,6 +36,8 @@ services:
       <<: [*hmac, *file-storage]
       spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_api
       avenirs.back-office.base-url: http://avenirs-portfolio-back-office:10010/back-office
+      # Outils, CGU, contenus et réglages : mêmes chemins /back-office/... que le back-office.
+      avenirs.platform.base-url: http://avenirs-portfolio-platform:10040/back-office
       avenirs.interoperability.base-url: http://avenirs-portfolio-interoperability:10020/interoperability
       avenirs.interoperability.actuator.health: http://avenirs-portfolio-interoperability:10020/actuator/health
       app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-api
@@ -49,6 +51,7 @@ services:
       # Secrets (.secrets.env)
       DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_API_DB_PASSWORD}
       BACK_OFFICE_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      PLATFORM_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       INTEROPERABILITY_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       STATISTICS_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
       rome.4.competence.client.id: ${SEC_AVENIRS_PORTFOLIO_API_ROME_4_CLIENT_ID:-}
@@ -88,7 +91,34 @@ services:
     depends_on:
       - postgresql-primary
 
+  # Outils, CGU, contenus du site et réglages, repris du back-office (mêmes chemins publics).
+  avenirs-portfolio-platform:
+    container_name: avenirs-portfolio-platform
 
+    # Image publiée par la CI du repo avenirs-portfolio-platform.
+    image: ghcr.io/avenirs-esr/avenirs-portfolio-platform:${AVENIRS_PORTFOLIO_PLATFORM_IMAGE_TAG:-develop}
+    restart: always
+    ports:
+      - "10012:10040"
+    environment:
+      <<: [*hmac, *file-storage]
+      spring.datasource.url: jdbc:postgresql://avenirs-pgsql-primary:5432/avenirs_platform
+      # Annuaire : utilisateurs et établissements.
+      avenirs.back-office.base-url: http://avenirs-portfolio-back-office:10010/back-office
+      app.server.url: http://${AVENIRS_PUBLIC_HOST:-localhost}/avenirs-portfolio-platform
+      # Secrets (.secrets.env)
+      DB_PASSWORD: ${SEC_AVENIRS_PORTFOLIO_PLATFORM_DB_PASSWORD}
+      AUTHENTICATION_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      BACK_OFFICE_API_KEY: ${SEC_AVENIRS_PORTFOLIO_INTERNAL_API_KEY}
+      # Migrations Liquibase appliquées par le service à son démarrage (désactivable par serveur).
+      SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED:-true}
+    mem_limit: ${AVENIRS_PORTFOLIO_PLATFORM_MEM_LIMIT:-1536m}
+    mem_reservation: 512m
+    # Même volume que le back-office : les fichiers déjà déposés (stockage local) restent lisibles.
+    volumes:
+      - back-office-file-storage:/workspace/app/target/storage
+    depends_on:
+      - postgresql-primary
 
   avenirs-portfolio-interoperability:
     container_name: avenirs-portfolio-interoperability
