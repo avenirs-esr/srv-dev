@@ -17,6 +17,7 @@
 AVENIRS_DATABASES="
 api              avenirs_api                  avenirs_api_admin              avenirs_api_admin_role              dev   AVENIRS_API_DB_PASSWORD
 back-office      avenirs_back_office          avenirs_back_office_admin      avenirs_back_office_admin_role      dev   AVENIRS_BACK_OFFICE_DB_PASSWORD
+platform         avenirs_platform             avenirs_platform_admin         avenirs_platform_admin_role         dev   AVENIRS_PLATFORM_DB_PASSWORD
 interoperability avenirs_interoperability     avenirs_interoperability_admin avenirs_interoperability_admin_role dev   AVENIRS_INTEROPERABILITY_DB_PASSWORD
 statistics       avenirs_statistics           avenirs_statistics_admin       avenirs_statistics_admin_role       dev   AVENIRS_STATISTICS_DB_PASSWORD
 security         avenirs_access_control       avenirs_security_admin         avenirs_security_admin_role         dev   AVENIRS_SECURITY_DB_PASSWORD
